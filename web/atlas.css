@@ -591,3 +591,114 @@
     overflow: auto;
   }
 }
+.cartography {
+  overflow: hidden;
+  background: #d9e9e5;
+  border: 1px solid #c6d4c6;
+  border-radius: 9px;
+  margin: 0 10px;
+}
+#surface {
+  width: 100%;
+  cursor: crosshair;
+}
+#surface text {
+  font: 600 18px var(--song);
+  fill: #305544;
+}
+#surface .maptext text {
+  font-size: 24px;
+  fill: #9e9576;
+  opacity: 0.75;
+}
+#surface .water text {
+  fill: #598f8a;
+  font-size: 15px;
+}
+#surface .seq {
+  font: 500 16px var(--sans);
+  text-anchor: middle;
+  fill: white;
+}
+[data-site] {
+  cursor: pointer;
+}
+#surface .selected,
+[data-site]:hover circle {
+  fill: var(--red);
+  stroke: #fff9ee;
+  stroke-width: 3;
+  fill-opacity: 1;
+}
+#local:not(.itinerary) {
+  height: 680px;
+}
+.town,
+.itinerary .track,
+.itinerary p {
+  padding: 10px 20px;
+}
+.town button,
+.region button {
+  margin: 2px 6px;
+  color: var(--green);
+}
+.town button:hover,
+.region button:hover {
+  color: var(--red);
+}
+.province {
+  margin-top: 18px;
+}
+.region {
+  display: grid;
+  grid-template-columns: 50px 50px 120px 1fr 86px 42%;
+  align-items: center;
+  gap: 10px;
+  margin: 0 24px;
+  border-top: 1px dashed var(--line);
+  padding: 11px 0;
+}
+.region i {
+  height: 7px;
+  background: #eaede6;
+}
+.region i b {
+  display: block;
+  background: #6a9887;
+  height: 100%;
+}
+.itinerary .record {
+  margin: 0 22px;
+  width: auto;
+}
+.track {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.track button {
+  padding: 9px 0;
+  border-radius: 6px;
+  background: #f6f5ee;
+}
+.track .on {
+  background: var(--green);
+  color: white;
+}
+@media (max-width: 900px) {
+  .region {
+    grid-template-columns: 40px 40px 1fr 68px;
+    gap: 4px;
+    margin: 0 10px;
+  }
+  .region i {
+    display: none;
+  }
+  .region div {
+    grid-column: 1/-1;
+  }
+  .cartography {
+    margin: 0;
+  }
+}

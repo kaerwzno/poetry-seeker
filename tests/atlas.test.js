@@ -65,3 +65,18 @@ test('Kruskal 森林、署名排除、余弦分解、等距抽样',()=>{
  profiles.prepare(false,50);
  assert.equal(profiles.sizes[0],50);assert.equal(profiles.sizes[6],9);
 });
+test('KD 树与穷举近邻一致，地域覆盖率分母与人均分开',()=>{
+ profiles.prepare(false,0);
+ const points=people.map((p,i)=>[i,0,Math.round((p.x-100)*3400),Math.round((40-p.y)*4000)]);
+ research.send(points.flat());
+ const [id,n,total,count,mean]=research.call('regions',0);
+ assert.equal(n,people.length);
+ assert.equal(total,profiles.sizes.reduce((a,b)=>a+b));
+ assert.equal(count,people.reduce((s,p,i)=>s+profiles.evidence(i,0).length,0));
+ assert.ok(Math.abs(mean-people.reduce((s,p,i)=>s+profiles.evidence(i,0).length/profiles.sizes[i],0)/n)<1e-9);
+ for(let x=0;x<850;x+=39)for(let y=0;y<640;y+=47){
+    const d=([,,a,b])=>(a/100-x)**2+(b/100-y)**2;
+    const brute=points.slice().sort((a,b)=>d(a)-d(b))[0][0];
+    assert.equal(research.call('nearest',x,y)[0],brute);
+ }
+});

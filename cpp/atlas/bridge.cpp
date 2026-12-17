@@ -93,3 +93,25 @@ API(forest) void forest(int groups) {
     for (auto e : tree)
         emit(e.a, e.b, e.similarity);
 }
+
+#include "geography.hpp"
+namespace {
+PlaceTree places;
+}
+API(regions) void regions(int term) {
+    std::map<int, Region> data;
+    std::vector<Site> points;
+    for (int i = 0; i < int(input.size()); i += 4) {
+        int person = input[i];
+        points.push_back({{input[i + 2] / 100.0, input[i + 3] / 100.0}, person});
+        data[input[i + 1]].add(profiles[person], term);
+    }
+    places.reset(std::move(points));
+    out.clear();
+    for (auto &[id, r] : data)
+        emit(id, r.poets, r.works, r.hits, r.byAuthor / r.poets);
+}
+API(nearest) void nearest(double x, double y) {
+    out.clear();
+    emit(places.nearest(x, y));
+}
