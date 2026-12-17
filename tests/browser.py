@@ -9,7 +9,9 @@ with sync_playwright() as pw:
     p.set_default_timeout(3500)
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
-    p.goto(os.getenv("POETRY_URL", "http://127.0.0.1:7391"))
+    p.goto(
+        os.getenv("POETRY_URL", "http://127.0.0.1:7391").rstrip("/") + "/huajian.html"
+    )
 
     def click(s):
         p.locator(s).first.click()
