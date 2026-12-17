@@ -147,3 +147,20 @@ test('两种切边方式均保留原树边集合，切开的端点不再连通',
         );
     }
 });
+test('零命中地点退出近邻查询，保留地区总篇数和作者等权分母', () => {
+  profiles.prepare(false, 0);
+  const sites = people.flatMap((p, i) => [i, Number(p.region === '浙江'), i * 100, 0]);
+  const lone = research.words.indexOf('孤雁');
+  research.send(sites);
+  const all = research.call('regions', lone);
+  assert.equal(all[2] + all[7], 6442);
+  assert.equal(people[research.call('nearest', 1, 2)[0]].name, '刘过');
+  const stats = research.call('regionalTerms', 1, 0, 0);
+  assert.equal(stats[0], 331);
+  assert.equal(stats[1], 331 / 910);
+  const equal = research.call('regionalTerms', 1, 0, 1);
+  assert.ok(Math.abs(equal[1] - 0.33012512) < 1e-7);
+  research.send(sites.slice(0, 4));
+  research.call('regions', lone);
+  assert.equal(research.call('nearest', 0, 0)[0], -1);
+});

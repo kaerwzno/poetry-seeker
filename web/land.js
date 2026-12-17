@@ -28,16 +28,20 @@ class Land {
   term = 0;
   stop = 2;
   equal = 0;
+  pair = [provinces.indexOf('浙江'), provinces.indexOf('江西')];
   guide = `<h3>籍贯和创作地点分开看</h3><p>仅收 36 位词人，取自 chinese-poetry 的宋词作者小传。用今地近似坐标表示所记籍贯。刘过籍贯另有庐陵一说，此处取泰和。周密标原籍济南。点位不能用来确定写作地点。</p>
  <p>按篇统计时，覆盖率为当地含词篇数 ÷ 当地总篇数。按人统计时，先对每人求覆盖率再取算术平均。区域按今省分组，少数作者不能代表一省。</p>
  <h3>苏轼行迹</h3><p>取苏轼小传所列任职与贬居地，按顺序连成示意线，省略京城等中间地点。配读作品为相关主题选读，未用它们推断坐标。</p>
- <h3>底图</h3><p>Natural Earth 1:50m 现代海岸、水系与湖泊。局部等距圆柱投影，山纹为装饰。点击空白处用 KD 树查投影距离最近的样本。</p>`;
+ <h3>底图</h3><p>Natural Earth 1:50m 现代海岸、水系与湖泊。局部等距圆柱投影，山纹为装饰。仅展示命中地点。点的半径随含词篇数的平方根增大，点击空白处用 KD 树查找最近的命中样本。地区和地点覆盖率分母仍包含无命中作者。</p>`;
   render() {
     model.prepare(false, 0);
     this.ids = people
       .map((_, i) => i)
       .filter((i) => !this.period || people[i].period === this.period + 1);
-    if (!this.ids.includes(this.author)) this.author = this.ids[0];
+    const old = $$('.bubble');
+    this.counts = people.map((_, i) => model.evidence(i, this.term).length);
+    this.present = this.ids.filter((i) => this.counts[i] > 0);
+    if (!this.present.includes(this.author)) this.author = this.present[0] ?? -1;
     db.send(
       this.ids.flatMap((i) => {
         const p = people[i];
@@ -50,6 +54,14 @@ class Land {
       const [id, n, total, count, mean] = raw.slice(j, j + 5);
       this.rows.push({ id, n, total, count, mean, value: this.equal ? mean : count / total });
     }
+    this.available = this.rows.map((r) => r.id);
+    if (this.pair.some((i) => !this.available.includes(i)))
+      this.pair = this.rows
+        .slice()
+        .sort((a, b) => b.n - a.n)
+        .slice(0, 2)
+        .map((r) => r.id);
+    this.stats = db.call('regionalTerms', ...this.pair, this.equal);
     this.rows.sort((a, b) => b.value - a.value);
     $('#desk').innerHTML =
       hero(
@@ -66,19 +78,44 @@ class Land {
             : select('areaWord', words, this.term, '选择意象') +
               select(
                 'who',
-                this.ids.map((i) => names[i] + ' · ' + people[i].city),
-                this.ids.indexOf(this.author),
+                this.present.length
+                  ? this.present.map((i) => names[i] + ' · ' + people[i].city)
+                  : ['无人命中'],
+                this.present.indexOf(this.author),
                 '查看词人',
               )
         }</div>`,
       ) +
       `<main class="wrap"><div class="strip panel"><div class="switches"><button data-map="0" class="${!this.mode ? 'picked' : ''}">词人籍贯</button><button data-map="1" class="${this.mode ? 'picked' : ''}">苏轼行迹</button></div>
    ${this.mode ? '<small>按小传节选 · 示意连线，不代表实际行旅路线</small>' : `<div class="controls">${select('dynasty', ['全部 36 人', '北宋样本', '南宋样本'], this.period, '时期筛选')}${select('equal', ['按篇统计', '作者等权'], this.equal, '地域口径')}</div>`}</div>
-   <div class="layout"><section class="panel chart"><div class="bar"><h2>${icon('land')}${this.mode ? '东坡行迹 · 十一站' : words[this.term] + ' · 籍贯分布'}</h2>
-   <small>${this.mode ? '点击序号沿途阅读' : '点径表示样本人数 · 颜色越深覆盖率越高'}</small></div>
+   ${this.mode ? '' : `<div class="motifs"><b>寻景</b>${['月', '雪', '西湖', '孤舟', '落花', '孤雁'].map((w) => this.pick(w)).join('')}<b>问情</b>${['相思', '故乡', '愁', '离别', '梦'].map((w) => this.pick(w)).join('')}</div>`}
+   <div class="layout"><section class="panel chart"><div class="bar"><h2>${icon('land')}${this.mode ? '东坡行迹 · 十一站' : `「${words[this.term]}」入词 · ${this.present.length} / ${this.ids.length} 人`}</h2>
+   <small>${this.mode ? '点击序号沿途阅读' : '点越大，含词篇数越多 · 朱红为当前地点'}</small></div>
    ${this.map()}<div class="note">${this.mode ? '' : `${this.ids.length} 位词人 · ${format(this.rows.reduce((sum, r) => sum + r.total, 0))} 篇　·　`}今地近似坐标　·　Natural Earth 现代水系　·　${this.mode ? '活动地节选' : '点击地图查找最近的词人籍贯'}</div></section>
    ${this.mode ? this.itinerary() : this.details()}</div>
-   ${this.mode ? '' : this.table()}</main>`;
+   ${this.mode ? '' : this.compare() + this.table()}</main>`;
+    if (!this.mode) {
+      this.animateSites(old);
+      $('#who').disabled = !this.present.length;
+      $$('[data-motif]').forEach(
+        (b) =>
+          (b.onclick = () => {
+            this.term = +b.dataset.motif;
+            this.render();
+            if (b.closest('.twin')) $('.chart').scrollIntoView({ block: 'start' });
+          }),
+      );
+      $$('[data-area]').forEach(
+        (sel) =>
+          (sel.onchange = () => {
+            const j = +sel.dataset.area,
+              id = +sel.value;
+            if (this.pair[1 - j] === id) this.pair.reverse();
+            else this.pair[j] = id;
+            this.render();
+          }),
+      );
+    }
     $$('[data-map]').forEach(
       (b) =>
         (b.onclick = () => {
@@ -92,10 +129,11 @@ class Land {
         if (!pt) return;
         this.stop = +pt.dataset.site;
       } else {
+        if (!this.present.length) return;
         const point = new DOMPoint(e.clientX, e.clientY).matrixTransform(
           $('#surface').getScreenCTM().inverse(),
         );
-        this.author = pt ? +pt.dataset.site : db.call('nearest', point.x, point.y)[0];
+        this.author = db.call('nearest', point.x, point.y)[0];
       }
       this.render();
       if (innerWidth < 901) $('#local').scrollIntoView({ behavior: 'smooth' });
@@ -121,7 +159,7 @@ class Land {
         ['who', 'author'],
       ]) {
         $('#' + id).onchange = (e) => {
-          this[field] = id === 'who' ? this.ids[+e.target.value] : +e.target.value;
+          this[field] = id === 'who' ? this.present[+e.target.value] : +e.target.value;
           this.render();
         };
       }
@@ -133,9 +171,54 @@ class Land {
             $('#local').scrollIntoView({ block: 'nearest' });
           }),
       );
+      if (this.author < 0) return;
       $('#bio').onclick = () => authorInfo(this.author);
       excerpts($('#local .records'), model.evidence(this.author, this.term), [words[this.term]]);
     }
+  }
+  pick(word) {
+    const v = words.indexOf(word);
+    return `<button data-motif="${v}" class="${v === this.term ? 'picked' : ''}">${word}</button>`;
+  }
+  animateSites(old) {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const active = new Map($$('.bubble').map((g) => [g.dataset.city, g]));
+    const prev = new Map(old.map((g) => [g.dataset.city, g]));
+    for (const [city, g] of prev) {
+      if (active.has(city)) continue;
+      g.removeAttribute('data-site');
+      g.removeAttribute('class');
+      g.style.pointerEvents = 'none';
+      $('#surface').append(g);
+      g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380, fill: 'forwards' }).onfinish = () =>
+        g.remove();
+    }
+    let delay = 0;
+    for (const [city, g] of active) {
+      const previous = prev.get(city);
+      const before = previous?.lastElementChild.r.baseVal.value || 0;
+      const now = g.lastElementChild.r.baseVal.value;
+      g.animate([{ transform: `scale(${before / now})` }, { transform: 'scale(1)' }], {
+        duration: 520,
+        delay: previous ? 0 : (delay += 14),
+        easing: 'cubic-bezier(.2,.75,.35,1.2)',
+        fill: 'backwards',
+      });
+    }
+  }
+  compare() {
+    const [a, b] = this.pair.map((id) => this.rows.find((r) => r.id === id));
+    const picker = (r, i) =>
+      `<select data-area="${i}" aria-label="地区${i + 1}">${this.available.map((id) => `<option value="${id}" ${r.id === id ? 'selected' : ''}>${provinces[id]}</option>`).join('')}</select>　${r.n}人 · ${r.total}篇`;
+    const row = (w) => {
+      const t = words.indexOf(w);
+      const [n, x, m, y] = this.stats.slice(4 * t, 4 * t + 4);
+      return `<button class="balance" data-motif="${t}" title="含词篇数 ${n} / ${m}"><span>${ratio(x, 1)}</span><i><b style="width:${ratio(x, 1)}"></b></i><strong>${w}</strong><i><b style="width:${ratio(y, 1)}"></b></i><span>${ratio(y, 1)}</span><small>${x > y ? '偏左' : x < y ? '偏右' : '相同'}</small></button>`;
+    };
+    return `<section class="twin panel"><div class="bar"><h2>两地对读 · 景物与情思</h2><small>点词切换地图 · ${this.equal ? '作者等权' : '按篇覆盖率'}</small></div>
+    <div class="duoHead"><span>${picker(a, 0)}</span><span>${picker(b, 1)}</span></div>
+    <div class="bars">${[...new Set([words[this.term], '月', '风', '山', '雪', '相思', '愁', '梦', '故乡'])].map(row).join('')}</div>
+    <div class="note">按籍贯今地分组。两列均包含零命中作者。情思词为字面线索，点击回原作辨义。${Math.min(a.n, b.n) < 3 ? '有一组不足三人，请谨慎比较。' : ''}</div></section>`;
   }
   map() {
     const h = this.mode ? 850 : 660;
@@ -158,7 +241,7 @@ class Land {
     }
     if (this.mode) {
       const coords = journey.map(([, x, y]) => projection(x, y));
-      items = `<polyline points="${coords.join(' ')}" fill="none" stroke="#aa6540" stroke-dasharray="5 5" stroke-width="2.4"/>`;
+      items = `<polyline points="${coords.slice(0, this.stop + 1).join(' ')}" pathLength="1" class="inkLine" fill="none" stroke="#bf522b" stroke-width="3"/><polyline points="${coords.slice(this.stop).join(' ')}" fill="none" stroke="#aa6540" stroke-dasharray="5 5" stroke-width="2.4"/>`;
       coords.forEach(([x, y], i) => {
         const dx = [-15, -49, 0, 0, 40, 0, 47, 0, 0, 0, 12][i],
           dy = [0, 30, 0, -15, 23, 0, 42, 15, 0, 0, -32][i];
@@ -174,21 +257,26 @@ class Land {
         cities.get(c).push(i);
       });
       let label = '';
-      for (const [city, ids] of cities) {
-        const i = ids[0],
+      // Render the selected point last so that a nearby city cannot obscure it.
+      const sorted = [...cities].sort(
+        (a, b) => Number(a[1].includes(this.author)) - Number(b[1].includes(this.author)),
+      );
+      for (const [city, ids] of sorted) {
+        const visible = ids.filter((i) => this.counts[i]);
+        if (!visible.length) continue;
+        const i = visible[0],
           p = people[i],
           [x, y] = projection(p.x, p.y),
           active = ids.includes(this.author);
         const value =
-          ids.reduce(
-            (sum, t) =>
-              sum + model.evidence(t, this.term).length * (this.equal ? 1 / model.sizes[t] : 1),
-            0,
-          ) / (this.equal ? ids.length : ids.reduce((s, t) => s + model.sizes[t], 0));
-        const r = 7 + 3 * (ids.length - 1);
-        items += `<g data-site="${i}"><title>${city} · ${ids.map((t) => names[t]).join('、')} · ${ratio(value, 1)}</title>
-         <circle cx="${x}" cy="${y}" r="${r + 5}" fill="#3d776e" opacity=".12"/>
-         <circle cx="${x}" cy="${y}" r="${r}" fill="#0e594c" stroke="#fff" stroke-width="1.4" fill-opacity="${0.22 + 0.78 * Math.sqrt(value)}" class="${active ? 'selected' : ''}"/></g>`;
+          ids.reduce((sum, t) => sum + this.counts[t] * (this.equal ? 1 / model.sizes[t] : 1), 0) /
+          (this.equal ? ids.length : ids.reduce((s, t) => s + model.sizes[t], 0));
+        const hits = visible.reduce((n, t) => n + this.counts[t], 0);
+        const r = 5 + Math.sqrt(hits) * 0.85;
+        items += `<g data-site="${i}" data-city="${city}" class="bubble"><title>${city} · ${hits} 篇 · ${visible.map((t) => names[t]).join('、')} · ${ratio(value, 1)}</title>
+         <circle cx="${x}" cy="${y}" r="5" fill="transparent"/>
+         <circle pointer-events="none" cx="${x}" cy="${y}" r="${r + 5}" fill="${active ? '#bf5125' : '#3d776e'}" opacity=".2" class="${active ? 'waterRing' : ''}"/>
+         <circle pointer-events="none" cx="${x}" cy="${y}" r="${r}" fill="#0e594c" stroke="#fff" stroke-width="1.4" fill-opacity="${0.56 + 0.44 * Math.sqrt(value)}" class="${active ? 'selected' : ''}"/></g>`;
         if (active)
           label = `<g transform="translate(${Math.max(75, Math.min(x, 770))} ${y - 46})" pointer-events="none"><rect x="-73" y="-18" width="146" height="35" rx="6" fill="#214f44"/><text class="seq" y="6">${city} · ${names[this.author]}</text></g>`;
       }
@@ -208,12 +296,14 @@ class Land {
    ${items}</svg></div>`;
   }
   details() {
+    if (this.author < 0)
+      return `<section id="local" class="panel"><div class="empty">当前 ${this.ids.length} 位词人的作品中未检出「${words[this.term]}」。<br>试试「西湖」或「相思」。</div></section>`;
     const p = people[this.author],
-      city = this.ids.filter((i) => people[i].city === p.city);
+      city = this.present.filter((i) => people[i].city === p.city);
     const ids = model.evidence(this.author, this.term);
     return `<section id="local" class="panel"><div class="bar"><h2>${p.city} · ${p.region}</h2><button id="bio">查阅小传 ↗</button></div>
    <div class="summary"><strong>${p.name}　·　${words[this.term]}</strong>覆盖 ${ids.length} / ${model.sizes[this.author]} 篇　${ratio(ids.length, model.sizes[this.author])}</div>
-   <div class="town">同地　${city.map((i) => `<button data-author="${i}">${names[i]}</button>`).join('')}</div>
+   <div class="town">同地　${city.map((i) => `<button data-author="${i}" ${this.counts[i] ? '' : 'disabled'}>${names[i]}${this.counts[i] ? '' : ' · 0'}</button>`).join('')}</div>
    <div class="records"></div></section>`;
   }
   table() {
@@ -225,7 +315,10 @@ class Land {
        ) => `<div class="region"><b>${provinces[r.id]}</b><span>${r.n} 人</span><span>${r.count} / ${r.total} 篇</span><i><b style="width:${ratio(r.value, 1)}"></b></i><strong>${ratio(r.value, 1)}</strong>
    <div>${this.ids
      .filter((i) => people[i].region === provinces[r.id])
-     .map((i) => `<button data-author="${i}">${names[i]}</button>`)
+     .map(
+       (i) =>
+         `<button data-author="${i}" ${this.counts[i] ? '' : 'disabled'}>${names[i]}${this.counts[i] ? '' : ' · 0'}</button>`,
+     )
      .join('')}</div></div>`,
      )
      .join('')}

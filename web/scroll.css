@@ -562,4 +562,63 @@
     font-size: 16px;
   }
 }
-.grove .tree .snip{font:bold 26px Georgia;stroke:#fff9ed;stroke-width:5px;paint-order:stroke;fill:#b3422c;pointer-events:none}
+.grove .tree .snip {
+  font: bold 26px Georgia;
+  stroke: #fff9ed;
+  stroke-width: 5px;
+  paint-order: stroke;
+  fill: #b3422c;
+  pointer-events: none;
+}
+.bubble,
+.waterRing {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.waterRing {
+  animation: ripple 3s ease-out infinite;
+}
+.motifs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 12px 0 18px;
+}
+.motifs b {
+  color: #97512e;
+  padding: 0 8px;
+}
+.motifs button {
+  font: 600 16px var(--song);
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid #dcded1;
+}
+.region button:disabled {
+  color: #7a7a71;
+  cursor: default;
+}
+.twin {
+  margin-top: 18px;
+}
+.twin .balance {
+  max-width: 940px;
+  margin: auto;
+}
+@media (max-width: 630px) {
+  .motifs {
+    gap: 4px;
+  }
+  .motifs button {
+    font-size: 14px;
+    padding: 4px 6px;
+  }
+  .twin .duoHead span {
+    display: grid;
+    font-size: 12px;
+  }
+  .twin .duoHead select {
+    margin-bottom: 4px;
+  }
+}

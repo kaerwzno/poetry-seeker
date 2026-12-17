@@ -126,6 +126,14 @@ with sync_playwright() as pw:
     p.click("#bio")
     check("dialog", "眉山")
     p.keyboard.press("Escape")
+    check(".twin", "36.37%")
+    p.select_option("#areaWord", label="孤雁")
+    assert p.locator("[data-site]").count() == 1
+    check("#local", "刘过")
+    p.select_option("#dynasty", "1")
+    assert p.locator("[data-site]").count() == 0
+    check("#local", "未检出")
+    p.select_option("#areaWord", label="月")
     p.select_option("#dynasty", "2")
     p.select_option("#equal", "1")
     check(".province", "每位作者")

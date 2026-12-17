@@ -106,13 +106,29 @@ API(regions) void regions(int term) {
     std::vector<Site> points;
     for (int i = 0; i < int(input.size()); i += 4) {
         int person = input[i];
-        points.push_back({{input[i + 2] / 100.0, input[i + 3] / 100.0}, person});
+        // Visibility and KD nearest are hit-only. Keep all works in the rate denominator.
+        if (!profiles[person].docs[term].empty())
+            points.push_back({{input[i + 2] / 100.0, input[i + 3] / 100.0}, person});
         data[input[i + 1]].add(profiles[person], term);
     }
     places.reset(std::move(points));
     out.clear();
     for (auto &[id, r] : data)
         emit(id, r.poets, r.works, r.hits, r.byAuthor / r.poets);
+}
+// Same author and period filter as the map. Read the unchanged region input buffer.
+API(regionalTerms) void regionalTerms(int left, int right, int equal) {
+    out.clear();
+    for (int term = 0; term < int(corpus.lengths.size()); ++term) {
+        Region rows[2];
+        for (int i = 0; i < int(input.size()); i += 4) {
+            const int region = input[i + 1];
+            if (region == left || region == right)
+                rows[region == right].add(profiles[input[i]], term);
+        }
+        for (const auto &r : rows)
+            emit(r.hits, r.poets ? (equal ? r.byAuthor / r.poets : double(r.hits) / r.works) : 0);
+    }
 }
 API(nearest) void nearest(double x, double y) {
     out.clear();
