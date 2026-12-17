@@ -1,0 +1,484 @@
+.atlas {
+  background: #f4f2e9;
+}
+.atlas .wrap {
+  max-width: 1390px;
+}
+.atlas header {
+  background: #fbfaf3;
+}
+.atlas .hero {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 0 50px;
+}
+.atlas .hero .wrap {
+  position: relative;
+}
+.atlas .headline {
+  margin-bottom: 6px;
+}
+.inscription {
+  writing-mode: vertical-rl;
+  position: absolute;
+  right: 22%;
+  top: -10px;
+  height: 151px;
+  color: #2d4c42;
+  font: 600 15px/1.65 var(--song);
+  letter-spacing: 2px;
+  padding: 5px;
+  background: #f8f5e7ab;
+  border-radius: 4px;
+}
+.topic {
+  font: 600 18px/1.6 var(--song);
+  color: #375c4f;
+  margin: 0 0 16px;
+  letter-spacing: 1px;
+}
+.veil {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 23% 11% at 62% 71%, #ffffff87, transparent),
+    radial-gradient(ellipse 26% 9% at 79% 62%, #ffffffe0, transparent);
+  animation: mist 12s ease-in-out infinite alternate;
+}
+@keyframes mist {
+  from {
+    transform: translateX(-20%);
+  }
+  to {
+    transform: translateX(15%);
+  }
+}
+#chronicle {
+  margin: 0 0 16px;
+}
+#chronicle .bar {
+  padding: 14px 25px 8px;
+  position: relative;
+}
+#chronicle .bar h2 {
+  font: normal 23px var(--song);
+  color: #fff2c9;
+  letter-spacing: 2px;
+}
+#chronicle .bar span {
+  font: 13px var(--sans);
+  color: #d6e3d7;
+}
+#playEras {
+  padding: 6px 16px;
+  border: 1px solid #c4baa987;
+  color: #ffe3a9;
+  border-radius: 30px;
+}
+#playEras:hover {
+  background: #e6cd8933;
+}
+.nocturne {
+  background: radial-gradient(ellipse at 50% 110%, #3c7768, #153e3f 70%, #102f34);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.landscape {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.eras {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--length), minmax(0, 1fr));
+  margin: 0 22px 8px;
+}
+.eras svg {
+  width: 100%;
+  height: 90px;
+  position: absolute;
+  top: 58px;
+  pointer-events: none;
+}
+.eras button {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 0;
+  border-left: 1px dashed #becdc137;
+  transition: background 0.35s;
+  color: #fffce6;
+}
+.eras button:first-of-type {
+  border: none;
+}
+.eras button:hover,
+.eras button[aria-pressed='true'] {
+  background: linear-gradient(transparent, #f0cc7c26, transparent);
+  color: #ffda8e;
+}
+.eras small {
+  color: #e0e3cf;
+  font-size: 13px;
+}
+.eras b {
+  font: 29px/33px brush;
+  letter-spacing: 2px;
+}
+.eras strong {
+  margin-top: 96px;
+  font: 24px Georgia;
+}
+.eras i {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  position: absolute;
+  top: calc(52.5px + var(--at) * 1.32353);
+  background: #fff0c0;
+  box-shadow:
+    0 0 0 4px #fbd58e26,
+    0 0 16px #e9be71;
+  transition: scale 0.3s;
+}
+.eras :is([aria-pressed='true'], :hover) i {
+  background: #fff8d4;
+  box-shadow:
+    0 0 0 4px #ffdc9670,
+    0 0 19px 4px #fdd385;
+  scale: 1.5;
+}
+.eras [aria-pressed='true'] i:after {
+  content: '';
+  position: absolute;
+  inset: -3px;
+  border: 1px solid #f9e2ad;
+  border-radius: 100%;
+  animation: ripple 2.5s infinite;
+}
+@keyframes ripple {
+  to {
+    transform: scale(2.5);
+    opacity: 0;
+  }
+}
+.eraNote {
+  text-align: center;
+  color: #d1dbca;
+  font-size: 13px;
+  padding: 4px 12px 13px;
+}
+@keyframes drawInk {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.inkLine {
+  stroke-dasharray: 1;
+  animation: drawInk 0.75s cubic-bezier(0.15, 0.5, 0.4, 1) both;
+}
+.flank {
+  min-height: 0;
+  grid-template-rows: repeat(var(--k), minmax(0, 1fr));
+}
+.flank .empty {
+  grid-row: 1/-1;
+  place-self: center;
+  padding: 0;
+}
+#leaf {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  padding: 20px 30px;
+  background:
+    repeating-linear-gradient(90deg, #b8965111 0 1px, transparent 1px 36px),
+    linear-gradient(115deg, #f5edd8, #fffef7 60%, #f6f1e6);
+  border-top: 2px solid #ceb885;
+  min-height: 114px;
+}
+.eraSeal {
+  padding: 7px 6px;
+  border: 1px solid #b0472e;
+  outline: 1px solid #b0472e;
+  outline-offset: 2px;
+  color: #a93927;
+  font: 23px brush;
+  writing-mode: vertical-rl;
+  max-height: 70px;
+  letter-spacing: 2px;
+}
+#readLeaf {
+  flex: 1;
+  text-align: left;
+  animation: leafIn 0.6s ease both;
+}
+#readLeaf span {
+  font: 600 clamp(18px, 1.7vw, 28px)/1.7 var(--song);
+  letter-spacing: 2px;
+}
+#readLeaf small {
+  display: block;
+  color: #866940;
+  font: 15px/1.65 var(--song);
+  margin-top: 4px;
+}
+#readLeaf mark {
+  background: none;
+  color: #b1482d;
+  padding: 0;
+}
+.turns,
+#samplePair {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  color: #687362;
+  flex-wrap: wrap;
+}
+.turns button:last-child {
+  border: 1px solid #b7c4ae;
+  border-radius: 5px;
+  color: var(--green);
+  padding: 7px 10px;
+  background: #fffdf5;
+}
+#samplePair {
+  margin: 16px 0;
+}
+#samplePair:before {
+  content: '关联词对照';
+  color: #234d40;
+  font: 600 21px var(--song);
+  margin-right: auto;
+}
+@keyframes leafIn {
+  from {
+    transform: translateY(8px);
+    opacity: 0.25;
+  }
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
+}
+@media (max-width: 900px) {
+  .inscription {
+    display: none;
+  }
+  .topic {
+    font-size: 15px;
+    letter-spacing: 0;
+  }
+  .turns {
+    flex-direction: column;
+  }
+}
+@media (max-width: 700px) {
+  .atlas .hero {
+    padding: 14px 0 46px;
+    background-position: 65% 0;
+    background-size: auto 100%;
+  }
+  .atlas .topic {
+    background: linear-gradient(90deg, #fbf9f2, transparent);
+    text-shadow:
+      0 0 5px white,
+      0 0 3px white;
+  }
+  .eras {
+    margin: 4px;
+  }
+  .eras b {
+    font: 20px/25px brush;
+    letter-spacing: 0;
+  }
+  .eras small {
+    font-size: 11px;
+    line-height: 14px;
+    max-width: 4em;
+    min-height: 28px;
+  }
+  .eras small:last-child {
+    max-width: 5em;
+  }
+  .eras strong {
+    font-size: 14px;
+  }
+  .eraNote {
+    font-size: 11px;
+  }
+  #chronicle .bar {
+    padding: 12px 10px;
+  }
+  #chronicle .bar h2 {
+    font-size: 18px;
+    letter-spacing: 0;
+  }
+  #chronicle .bar span {
+    font-size: 11px;
+  }
+  #samplePair select {
+    width: 98px;
+    flex: 1;
+  }
+  #samplePair:before {
+    font-size: 15px;
+  }
+  #samplePair {
+    gap: 5px;
+  }
+  #playEras {
+    font-size: 12px;
+    padding: 4px 9px;
+  }
+  #leaf {
+    gap: 12px;
+    padding: 16px;
+    flex-wrap: wrap;
+  }
+  .eraSeal {
+    font-size: 18px;
+  }
+  #readLeaf small {
+    font-size: 13px;
+  }
+  .turns {
+    flex-direction: row;
+    width: 100%;
+    justify-content: end;
+    font-size: 12px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
+  }
+}
+.sky {
+  background: radial-gradient(ellipse at 50% 80%, #326354, #10363a);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.webGraph {
+  width: 100%;
+  max-height: 555px;
+  position: relative;
+  display: block;
+}
+.wire {
+  cursor: pointer;
+  fill: none;
+}
+.spokeNet path + path {
+  stroke: #95d0bf;
+  opacity: 0.65;
+}
+.chord path + path {
+  stroke: #f1c77a;
+  opacity: 0.78;
+}
+.wire:is(:hover, .chosen, :focus) path + path {
+  stroke: #fff5c6;
+  stroke-width: 5;
+  opacity: 1;
+  filter: drop-shadow(0 0 4px #f6bc50);
+}
+.bead {
+  cursor: pointer;
+}
+.bead circle + circle {
+  fill: #164447;
+  stroke: #b9ded3;
+  stroke-width: 1.2;
+}
+.bead text {
+  fill: #faf4d4;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-family: var(--song);
+}
+.bead:is(.chosen, :hover, :focus) circle + circle {
+  fill: #903f2c;
+  stroke: #f2b982;
+}
+.bead.axis circle + circle {
+  fill: #f2dfa9;
+  stroke: #ffecc6;
+  filter: drop-shadow(0 0 11px #eec57370);
+}
+.bead.axis text {
+  fill: #343824;
+  font-weight: bold;
+}
+.knots,
+.lablane,
+.measure {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+  padding: 0 14px 16px;
+}
+.knots button,
+.measure button,
+#invert {
+  padding: 6px 12px;
+  background: #f1efdf;
+  color: #785332;
+  border-radius: 6px;
+}
+.knots .chosen,
+.measure .active {
+  background: var(--green);
+  color: white;
+}
+.measure {
+  padding-bottom: 4px;
+}
+.measure button {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+  padding: 13px 2px;
+}
+.measure strong {
+  font: 24px Georgia;
+}
+.measure .active small {
+  color: #fffbdc;
+}
+.lablane {
+  justify-content: space-between;
+  align-items: center;
+  padding: 27px;
+  background: #e9ebdf;
+  margin: 20px 0;
+}
+.lablane p {
+  margin-bottom: 0;
+}
+@media (max-width: 550px) {
+  .webGraph text {
+    font-size: 24px;
+  }
+  .webGraph .axis text {
+    font-size: 30px;
+  }
+  .mesh .bar small {
+    font-size: 12px;
+  }
+}

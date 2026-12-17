@@ -60,6 +60,23 @@ with sync_playwright() as pw:
     p.locator("[data-doc]").first.click()
     assert p.locator("dialog mark").count() >= 2
     p.keyboard.press("Escape")
+    for i, phrase in enumerate(
+        ["月出皎兮", "秦时明月", "月明花满枝", "杨柳岸", "月明归", "月似当时"]
+    ):
+        p.click(f'[data-era="{i}"]')
+        check("#leaf", phrase)
+    p.click("#readLeaf")
+    check("#modal", "月似当时")
+    p.keyboard.press("Escape")
+    p.click("#toWeb")
+    check(".mesh", "纳兰性德集")
+    p.locator(".knots button").first.click()
+    p.click('[data-measure="1"]')
+    p.click("#recenter")
+    p.click('a[href="#time"]')
+    p.click("#playEras")
+    check("#playEras", "暂停")
+    p.click("#playEras")
     p.select_option("#period", "1")
     check(".pair", "北宋")
     p.check("#omit")
@@ -130,7 +147,7 @@ with sync_playwright() as pw:
     check("#proof", "0 处")
     for w in (360, 768, 920, 1440):
         p.set_viewport_size(dict(width=w, height=900))
-        for view in ("time", "lineage", "land", "lab"):
+        for view in ("time", "lineage", "land", "network", "lab"):
             p.click('a[href="#' + view + '"]')
             p.wait_for_function(
                 'document.title.includes(document.querySelector("#menu .current").textContent)'

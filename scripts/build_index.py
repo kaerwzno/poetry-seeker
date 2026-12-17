@@ -1,4 +1,4 @@
-"""Build the two-collection offline edition. Only the C++ index supplies postings."""
+"""Build the multi-collection offline edition. Only the C++ index supplies postings."""
 
 import argparse
 import json
@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from sources import ROOT, DATA, REVISION, huajian, song
+from sources import ROOT, DATA, REVISION, huajian, song, ERAS, era
 
 GENERATED = ROOT / "generated"
 
@@ -131,6 +131,10 @@ def main():
         collect("hj", "花间集", "晚唐五代", "五代诗词/huajianji", huajian()),
         collect("sc", "全宋词", "宋", "宋词", song()),
     ]
+    for code, name, period, genre, path, sha in ERAS:
+        entry = collect(code, name, period, path, era(code, sha))
+        entry["genre"] = genre
+        groups.append(entry)
     for group in groups:
         print(group["name"], len(group["works"]), group["audit"], flush=True)
     index = build(

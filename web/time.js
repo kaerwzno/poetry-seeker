@@ -2,11 +2,156 @@ class TimeView {
   name = '意象流变';
   term = 0;
   mode = 0;
+  pair = [0, 1];
+  focus = 0;
+  pause() {
+    clearInterval(this.timer);
+    this.timer = null;
+    if ($('#playEras')) $('#playEras').textContent = '▷ 逐期播放';
+  }
+  step(index) {
+    const sequence = this.mode ? [2, 3] : eras;
+    this.focus = index === 0 ? 0 : 1;
+    this.pair = index === 0 ? [sequence[0], sequence[1]] : [sequence[index - 1], sequence[index]];
+    this.omit = false;
+    $('#omit').checked = false;
+    this.draw();
+    this.proof(index === 0 ? 0 : 1, 0, false);
+  }
+  chronicle() {
+    const sequence = this.mode ? [2, 3] : eras;
+    const counts = db.call('history', this.term, +this.omit, +!this.mode);
+    const data = sequence.map((v, i) => {
+      const pos = (this.mode ? i + 1 : i) * 2,
+        total = counts[pos],
+        hits = counts[pos + 1];
+      return { v, total, hits, pct: total ? hits / total : 0 };
+    });
+    const max = Math.max(0.01, ...data.map((x) => x.pct));
+    const points = data.map((d, i) => [((i + 0.5) * 1000) / data.length, 64 - (54 * d.pct) / max]);
+    const line =
+      'M' +
+      points[0] +
+      points
+        .slice(1)
+        .map(([x, y], i) => {
+          const [px, py] = points[i],
+            mid = (x + px) / 2;
+          return ` C${mid} ${py} ${mid} ${y} ${x} ${y}`;
+        })
+        .join('');
+    const options = (which) =>
+      `<select aria-label="${which ? '右' : '左'}侧选集" id="era${which}">${sequence.map((v) => `<option value="${v}" ${this.pair[which] === v ? 'selected' : ''}>${samples[v]}</option>`).join('')}</select>`;
+    const current = $('#playEras')?.textContent || '▷ 逐期播放';
+    $('#chronicle').innerHTML = `<div class="nocturne">${scenery}
+      <div class="bar"><h2>「${words[this.term]}」入诗　<span>作品覆盖率</span></h2>
+      ${this.mode ? '' : `<button id="playEras">${current}</button>`}</div>
+      <div class="eras" style="--length:${data.length}">
+      <svg viewBox="0 0 1000 68" preserveAspectRatio="none"><defs><linearGradient id="jadeWash" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#eecf89" stop-opacity=".32"/><stop offset="1" stop-color="#f0cc7c" stop-opacity="0"/></linearGradient></defs>
+      <path fill="url(#jadeWash)" d="${line} V68 H${points[0][0]}Z"/><path d="${line}" fill="none" stroke="#f2d398" stroke-width="2" vector-effect="non-scaling-stroke" pathLength="1" class="inkLine"/></svg>
+      ${data.map(({ v, hits, total }, i) => `<button data-era="${i}" aria-pressed="${v === this.pair[this.focus]}" style="--at:${points[i][1]}px"><b>${this.mode ? ['北宋', '南宋'][i] : periods[i]}</b><small>${samples[v]}</small><i></i><strong>${ratio(hits, total)}</strong><small>${format(hits)} / ${format(total)} 篇</small></button>`).join('')}
+      </div><div class="eraNote">${this.mode ? '按作者生卒分组，跨越 1127 年者不入样本。' : '点一盏灯，读当时诗句　·　横轴按时代等距排列，元曲含剧曲片段，清代仅纳兰性德。'}${this.omit ? '　已移除各组最高产具名作者。' : ''}</div></div>
+      <div id="leaf" aria-live="polite"></div>`;
+    $('#samplePair').innerHTML = options(0) + ' 对读 ' + options(1);
+    $$('[data-era]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          this.pause();
+          this.step(+b.dataset.era);
+        }),
+    );
+    for (const i of [0, 1])
+      $('#era' + i).onchange = (e) => {
+        this.pause();
+        this.focus = i;
+        const v = +e.target.value;
+        if (this.pair[1 - i] === v) this.pair.reverse();
+        else this.pair[i] = v;
+        this.omit = false;
+        $('#omit').checked = false;
+        this.draw();
+      };
+    if (!this.mode)
+      $('#playEras').onclick = () => {
+        if (this.timer) {
+          this.pause();
+          return;
+        }
+        let i = 0;
+        $('#playEras').textContent = 'Ⅱ 暂停';
+        this.step(i);
+        this.timer = setInterval(() => {
+          this.step(++i);
+          if (i === eras.length - 1) this.pause();
+        }, 3400);
+      };
+  }
+  leaf(index = 0) {
+    const side = this.focus,
+      graph = db.slots[side],
+      ids = graph.evidence(this.term),
+      key = words[this.term];
+    const node = $('#leaf');
+    const v = this.pair[side];
+    const era = this.mode ? (v === 2 ? '北宋' : '南宋') : periods[eras.indexOf(v)];
+    if (!ids.length) {
+      node.innerHTML = `<div class="note">${samples[v]}没有检出「${key}」，可选择另一时期或更换意象。</div>`;
+      return;
+    }
+    const preferred = [
+      '月明花满枝',
+      '杨柳岸、晓风残月',
+      '杨柳岸、晓风残月',
+      '月',
+      '月出皎兮',
+      '秦时明月汉时关',
+      '空载月明归',
+      '月似当时',
+    ];
+    const hint = key === '月' ? preferred[v] : null;
+    if (!index && hint)
+      index =
+        1 +
+        Math.max(
+          0,
+          ids.findIndex((d) => db.docs[d].paragraphs.some((t) => t.includes(hint))),
+        );
+    index = (((index || 1) - 1 + ids.length) % ids.length) + 1;
+    const id = ids[index - 1],
+      w = db.docs[id],
+      lines = w.paragraphs.filter((t) => t.includes(key));
+    let line = lines.find((t) => hint && t.includes(hint)) || lines[0];
+    if (line.length > 42) {
+      const start = Math.max(0, line.indexOf(key) - 16);
+      line = (start ? '…' : '') + line.slice(start, start + 36) + (line.length > start + 36 ? '…' : '');
+    }
+    node.innerHTML = `<span class="eraSeal">${era}</span><button id="readLeaf"><span>${highlight(line, [key])}</span><small>${escapeHTML(w.author)}　《${escapeHTML(w.title || w.rhythmic)}》　读全篇 ↗</small></button>
+    <div class="turns"><button id="turnLeaf" ${ids.length < 2 ? 'disabled' : ''}>换一首 ↻</button><button id="toWeb">看意象关系 →</button></div>`;
+    $('#readLeaf').onclick = () => {
+      this.pause();
+      readDoc(id, [key]);
+    };
+    $('#turnLeaf').onclick = () => {
+      this.pause();
+      this.leaf(index + 1);
+    };
+    $('#toWeb').onclick = () => {
+      this.pause();
+      Object.assign(pages.network, {
+        term: this.term,
+        sample: v,
+        other: this.pair[1 - side],
+        omit: this.omit,
+      });
+      location.hash = 'network';
+    };
+  }
   minimum = 2;
   window = 0;
   omit = false;
   k = 8;
   render() {
+    this.pause();
     $('#desk').innerHTML =
       hero(
         this.name,
@@ -14,9 +159,9 @@ class TimeView {
         `<form id="search">${icon('search')}<input aria-label="研究词条" list="vocabulary" id="query" maxlength="12" autocomplete="off" value="${words[this.term]}"><datalist id="vocabulary">${words.map((w) => '<option>' + w + '</option>').join('')}</datalist><button id="submit">探寻</button></form>`,
       ) +
       `<main class="wrap"><div class="panel strip"><div class="picks">${['月', '相思', '残月', '落花', '春水', '酒', '梦', '故乡'].map((w) => `<button data-w="${words.indexOf(w)}" class="${w === words[this.term] ? 'picked' : ''}">${w}</button>`).join('')}</div>
-      ${select('period', ['选集对读 · 花间与宋词', '作者分期 · 北宋与南宋'], this.mode, '比较范围')}</div>
-      <div class="layout"><section class="panel chart">
-      <div class="bar"><h2>${icon('time')}关联词对照</h2><div class="controls">
+      ${select('period', ['六集对读 · 先秦至清', '作者分期 · 北宋与南宋'], this.mode, '比较范围')}</div>
+      <section class="panel" id="chronicle"></section><div id="samplePair" class="controls"></div><div class="layout"><section class="panel chart">
+      <div class="bar"><h2>${icon('time')}<span id="takeaway"></span></h2><div class="controls">
       ${select('window', ['同篇', '同段'], this.window, '共现窗口')}
       ${select(
         'support',
@@ -27,8 +172,8 @@ class TimeView {
       ${select('k', ['前 5', '前 8', '前 10'], [5, 8, 10].indexOf(this.k), '前 K 名')}
       </div></div>
       <div id="comparison"></div>
-      <div class="tail"><label><input type="checkbox" id="omit" ${this.omit ? 'checked' : ''}> 移除各组最高产具名作者</label><button id="save">导出对照表 ↓</button></div></section>
-      <section id="proof" class="panel"></section></div><section class="panel" id="timeline"></section></main>`;
+      <div class="tail"><label id="omitLabel"><input type="checkbox" id="omit" ${this.omit ? 'checked' : ''}> 移除各组最高产具名作者</label><button id="save">导出对照表 ↓</button></div></section>
+      <section id="proof" class="panel"></section></div></main>`;
     $('#query').onfocus = (e) => e.target.select();
     $('#query').oninput = (e) => {
       e.target.setCustomValidity('');
@@ -56,7 +201,12 @@ class TimeView {
     );
     for (const id of ['period', 'window', 'support', 'omit', 'k'])
       $('#' + id).onchange = () => {
-        this.mode = +$('#period').value;
+        this.pause();
+        if (id === 'period') {
+          this.mode = +$('#period').value;
+          this.pair = this.mode ? [2, 3] : [0, 1];
+          $('#omit').checked = false;
+        }
         this.window = +$('#window').value;
         this.minimum = [1, 2, 5, 10, 20][$('#support').value];
         this.k = [5, 8, 10][$('#k').value];
@@ -68,40 +218,41 @@ class TimeView {
   }
   draw() {
     const v = this.term;
-    const counts = db.call('history', v, +this.omit);
-    $('#timeline').innerHTML =
-      `<div class="bar"><h2>${icon('time')}三组样本中的「${words[v]}」</h2><small>字面覆盖率 · 未推断作品年份${this.omit ? ' · 已剔除每组首位作者' : ''}</small></div>
-      <div class="timeline">${[0, 2, 3]
-        .map((g, i) => {
-          const n = counts[2 * i],
-            h = counts[2 * i + 1];
-          return `<div><b>${samples[g]}</b><strong>${ratio(h, n)}</strong><small>${h} / ${n} 篇</small><i style="width:${ratio(h, n)}"></i></div>`;
-        })
-        .join('')}</div>`;
-
+    $('#omitLabel').hidden = this.pair.some((v) => v > 3);
+    this.chronicle();
     const list = (this.list = db.slots.map((g, i) =>
-      g.prepare(this.mode * 2 + i, this.minimum, this.window, this.omit).top(v, this.k),
+      g.prepare(this.pair[i], this.minimum, this.window, this.omit).top(v, this.k),
     ));
+    this.leaf();
+    const leaders = list.map((l) => (l[0] ? words[l[0].term] : '无达标词'));
+    $('#takeaway').textContent =
+      leaders[0] === leaders[1]
+        ? list[0].length
+          ? '两榜首位都是「' + leaders[0] + '」'
+          : '两组均无达标关联，试试降低门槛'
+        : '关联首位　' + leaders.join(' → ');
     const common = list[0].filter((e) => list[1].some((x) => x.term === e.term)).map((e) => e.term);
     const summary = db.slots.map(
       (g, i) =>
         `<button data-set="${i}"><strong>${samples[g.sample]}</strong><span>覆盖 ${format(g.size(v))} / ${format(g.total)} 篇</span><b>${ratio(g.size(v), g.total)}</b>${this.omit ? `<small>已移除 ${db.authors[g.excluded]}</small>` : ''}</button>`,
     );
     const side = (i) =>
-      list[i]
-        .map(
-          (
-            e,
-            j,
-          ) => `<button class="neighbor" data-side="${i}" data-j="${j}" data-id="${e.term}" title="共现 ${e.n} 篇，点击查看证据">
+      !list[i].length
+        ? empty('无达标关联')
+        : list[i]
+            .map(
+              (
+                e,
+                j,
+              ) => `<button class="neighbor" data-side="${i}" data-j="${j}" data-id="${e.term}" title="共现 ${e.n} 篇，点击查看证据">
     <small>${String(j + 1).padStart(2, '0')}</small><strong>${words[e.term]}</strong><span>${e.weight.toFixed(3)}</span><i class="${common.includes(e.term) ? 'shared' : ''}"></i></button>`,
-        )
-        .join('');
+            )
+            .join('');
     const curves = list.map((arr, i) =>
       arr
         .map((e, j) => {
           const y = ((j + 0.5) * 400) / this.k;
-          return `<path data-line="${e.term}" d="M 0 ${y} C 100 ${y} 110 200 210 200" stroke-width="${1 + 10 * e.weight}" />`;
+          return `<path pathLength="1" class="inkLine" data-line="${e.term}" d="M 0 ${y} C 100 ${y} 110 200 210 200" stroke-width="${1 + 10 * e.weight}" />`;
         })
         .join(''),
     );
@@ -142,6 +293,7 @@ class TimeView {
     <div class="summary"><strong>${keys.join(' × ')}</strong>${e ? `有效共现 ${format(e.n)} 篇　并集 ${format(e.union)} 篇<br>关联分　${e.n} ÷ ${e.union} ≈ ${e.weight.toFixed(4)}` : '覆盖 ' + ids.length + ' 篇 · 点击上方另一组切换'}</div>
     <div class="records"></div>`;
     excerpts($('#proof .records'), ids, keys);
+    if (scroll) this.pause();
     if (scroll && innerWidth < 901) $('#proof').scrollIntoView({ behavior: 'smooth' });
   }
   export() {

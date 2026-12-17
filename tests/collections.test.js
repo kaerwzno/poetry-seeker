@@ -4,11 +4,11 @@ require('../generated/works');
 require('../generated/postings');
 require('../corpus');
 
-test('两部选集的编号唯一，保留去重前所有来源和不同署名', () => {
+test('六部选集的编号唯一，保留去重前所有来源和不同署名', () => {
   const ids = new Set();
   assert.deepEqual(
     editions.map((g) => g.works.length),
-    [497, 21022],
+    [497, 21022,305,352,10891,257],
   );
   assert.deepEqual(
     editions[0].works.map((w) => w.paragraphs),
@@ -16,7 +16,7 @@ test('两部选集的编号唯一，保留去重前所有来源和不同署名',
   );
   for (const { works, audit } of editions) {
     const rows = works.flatMap((w) => [w, ...(w.variants || [])]);
-    assert.equal(rows.length, audit.raw);
+    assert.equal(rows.length + audit.missingText, audit.raw);
     assert.equal(new Set(works.map((w) => JSON.stringify(w.paragraphs))).size, works.length);
     for (const row of rows) {
       assert.ok(!ids.has(row.id));
@@ -46,7 +46,7 @@ test('索引的全部位置均严格递增且能还原原字', () => {
       }
     });
   }
-  assert.equal(total, 165323);
+  assert.equal(total, 215207);
 });
 
 test('月、明月、岁月与相思的索引独立对照原文扫描，含无命中组', () => {

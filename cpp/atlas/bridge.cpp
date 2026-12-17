@@ -143,9 +143,11 @@ API(searchText) void searchText() {
         for (int x : step)
             emit(x);
 }
-API(history) void history(int term, int omit) {
+API(history) void history(int term, int omit, int expanded) {
     out.clear();
-    for (int sample : {0, 2, 3}) {
+    const std::vector<int> sequence =
+        expanded ? std::vector<int>{4, 5, 0, 1, 6, 7} : std::vector<int>{0, 2, 3};
+    for (int sample : sequence) {
         int excluded = omit ? corpus.prolific(sample) : -1;
         int n = 0, hits = 0;
         for (const auto &work : corpus.works) {

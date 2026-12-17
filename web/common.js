@@ -3,7 +3,15 @@ const $ = (s) => document.querySelector(s),
 const db = new Atlas(people);
 const words = db.words;
 const pages = {};
-const samples = ['花间集', '全宋词', '北宋词人样本', '南宋词人样本'];
+const samples = [
+  '花间集',
+  '全宋词',
+  '北宋词人样本',
+  '南宋词人样本',
+  ...editions.slice(2).map((e) => e.name),
+];
+const eras = [4, 5, 0, 1, 6, 7];
+const periods = ['先秦', '唐', '晚唐五代', '宋', '元', '清'];
 const format = (n) => n.toLocaleString('en-US');
 const ratio = (x, y) => (y ? ((100 * x) / y).toFixed(2) + '%' : '—');
 const escapeHTML = (text) =>
@@ -21,14 +29,48 @@ function icon(name) {
     lineage: 'M12 2a3 3 0 1 0 .01 0M5 16a3 3 0 1 0 .01 0M19 16a3 3 0 1 0 .01 0M12 8v4M5 16v-4h14v4',
     land: 'M1 20 10 5l5 9 3-4 5 10zM7 10l3 2 2-3M17 2a2 2 0 1 0 .01 0',
     lab: 'M4 3h16v18H4zM8 7h8M9 12h.1M15 12h.1M9 16h.1M15 16h.1',
+    network: 'M6 6L18 8 13 19 6 6M6 3a3 3 0 1 0 .1 0M18 5a3 3 0 1 0 .1 0M13 16a3 3 0 1 0 .1 0',
     book: 'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
     search: 'M10.5 3a7.5 7.5 0 1 0 .01 0M16 16l5 5',
   };
   return `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
 }
+const chapters = {
+  意象流变: ['壹', '一个意象，穿过千年，有了怎样的变化？'],
+  山河诗境: ['贰', '同写山水，各地词人寄托的情思有何不同？'],
+  诗脉相承: ['叁', '若只读作品，能认出并称的词人吗？'],
+  意象织网: ['肆', '哪些意象常常一同入诗？换个时代呢？'],
+  算法工坊: ['研', '用原文检验查找与路径算法。'],
+};
 function hero(title, seal, controls) {
-  return `<section class="hero"><div class="wrap"><div class="headline"><h1>${title}</h1><span class="stamp">${seal}</span></div>${controls}</div></section>`;
+  const [n, q] = chapters[title];
+  return `<section class="hero"><div class="veil"></div><div class="wrap"><div class="headline"><h1>${title}</h1><span class="stamp">${seal}</span><span class="inscription">以诗为经，以时空为纬，寻千年文脉之踪。</span></div>
+  <div class="topic">${q}</div>${controls}</div></section>`;
 }
+// 分层的远山共享同一组取样点，窗口变化时保持山形与星位稳定。
+function mountainScroll() {
+  const mountains = Array.from({ length: 5 }, (_, n) => {
+    let ridge = 'M0 220';
+    for (let i = 0; i <= 600; i++) {
+      let h =
+        (23 +
+          20 * Math.sin(i / 29 + 1.4 * n) +
+          10 * Math.sin(i / 9 + n) +
+          5 * Math.sin(i / 3 + n) +
+          3 * Math.sin(i * 28 + n)) *
+        (0.34 + 1.6 * Math.pow(i / 300 - 1, 2));
+      ridge += ' L' + 2 * i + ' ' + (160 + 14 * n - h).toFixed(1);
+    }
+    return `<path d="${ridge}V225H0Z" fill="${['#538577', '#45786c', '#2d645f', '#174849', '#0d3539'][n]}" opacity=".62"/>`;
+  }).join('');
+  const stars = Array.from(
+    { length: 70 },
+    (_, i) =>
+      `<circle cx="${(i * 277) % 1200}" cy="${(i * i * 197) % 165}" r="${(i % 3) / 3 + 0.3}" fill="#efd295" opacity=".48"/>`,
+  ).join('');
+  return `<svg class="landscape" viewBox="0 0 1200 220" preserveAspectRatio="none" aria-hidden="true">${stars}${mountains}</svg>`;
+}
+const scenery = mountainScroll();
 function modal(html) {
   const d = $('#modal');
   d.innerHTML = '<button class="tool" aria-label="关闭">×</button>' + html;
@@ -141,15 +183,17 @@ function download(filename, rows) {
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-const guide = `<h3>一　先看分母</h3><p>《花间集》497 篇，《全宋词》21,022 篇。覆盖率按含词的作品占比计算。选集对照不能代替系年考证。“月”也会命中“四月”，请结合出处判断。</p>
+const guide = `<h3>一　先看分母</h3><p>六部选集含诗、词、曲。先秦取《诗经》，唐代采用上游《唐诗三百首》文件的简体转写，元曲含剧曲片段，清代仅纳兰性德一人。覆盖率按含词的作品占比计算。选集对照不能代替系年考证。“月”也会命中“四月”，请结合出处判断。</p>
 <h3>二　再看证据</h3><p>同篇或同段找到一对不重叠的词才算一次支持。关联分 = 有效共同篇数 ÷ 含任一词的篇数。两处“明月”可分别提供“明月”和“月”。曲线宽度表示分数，名次相近的词仍可能有很大频次差异。</p>
-<h3>三　换一个样本再观察</h3><p>按生平资料选取卒于 1127 年前和生于 1127 年后的词人，跨期者不计入分期样本。移除首位作者仅排除每组收录最多的一位具名作者。署名冲突篇不参与人名归类。体裁、篇幅、地域、编选偏差仍可能影响结果。</p>`;
+<h3>三　换一个样本再观察</h3><p>按生平资料选取卒于 1127 年前和生于 1127 年后的词人，跨期者不计入分期样本。移除高产作者只适用于原两集或宋词分期对照。署名冲突篇不参与人名归类。体裁、篇幅、地域、编选偏差仍可能影响结果。</p>`;
 function start() {
   const render = () => {
+    pages.time.pause();
     const key = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'time';
     const page = pages[key];
     document.title = '诗语寻踪 · ' + page.name;
-    $('#menu').innerHTML = Object.entries(pages)
+    $('#menu').innerHTML = ['time', 'land', 'lineage', 'network', 'lab']
+      .map((id) => [id, pages[id]])
       .map(
         ([id, p]) => `<a href="#${id}" class="${id === key ? 'current' : ''}">${icon(id)}${p.name}</a>`,
       )

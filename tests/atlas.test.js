@@ -117,3 +117,13 @@ test('WASM 后缀倍增、LCP、KMP 与朴素匹配及 Trie 前缀提示', () =>
   );
   assert.deepEqual(research.call('history', 0, 0), [497, 132, 2419, 742, 2509, 822]);
 });
+test('六集顺序、分期和位置回指',()=>{
+ const info=a.call('history',0,0,1);
+ assert.deepEqual(info,[305,26,352,115,497,132,21022,6519,10891,1301,257,88]);
+ [4,5,0,1,6,7].forEach((s,i)=>{
+ const g=a.slots[0].prepare(s,2,false,false);
+ assert.equal(g.total,info[2*i]);
+ assert.equal(g.size(0),info[2*i+1]);
+ for(const id of g.evidence(0))assert.ok(a.docs[id].paragraphs.some(p=>p.includes('月')));
+ });
+});

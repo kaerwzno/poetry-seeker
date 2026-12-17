@@ -25,7 +25,9 @@ struct Corpus {
 
     // 0 花间，1 宋词，2/3 北宋和南宋生平样本。跨期作者不进入两组。
     bool includes(const Work &w, int sample) const {
-        return sample < 2 ? w.collection == sample : w.period == sample;
+        if (sample == 2 || sample == 3)
+            return w.collection == 1 && w.period == sample;
+        return w.collection == (sample >= 4 ? sample - 2 : sample);
     }
 
     int prolific(int sample) const {

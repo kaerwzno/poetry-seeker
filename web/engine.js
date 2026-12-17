@@ -17,13 +17,17 @@ class Atlas {
     editions.forEach(({ works }, g) =>
       works.forEach((w) => {
         const disputed = w.variants?.some((v) => v.author !== w.author);
-        const unknown = disputed || w.author === '无名氏' || !w.author;
-        data.push(unknown ? -1 : ids.get(w.author), g, g && !unknown ? period.get(w.author) || 0 : 0);
+        const unknown = disputed || ['无名氏', '佚名'].includes(w.author) || !w.author;
+        data.push(
+          unknown ? -1 : ids.get(w.author),
+          g,
+          g === 1 && !unknown ? period.get(w.author) || 0 : 0,
+        );
       }),
     );
     this.words.forEach((word, t) =>
       postings[word].forEach((list, g) => {
-        const base = g ? editions[0].works.length : 0;
+        const base = editions.slice(0, g).reduce((sum, e) => sum + e.works.length, 0);
         for (let i = 0; i < list.length; i += 3) data.push(base + list[i], t, list[i + 1], list[i + 2]);
       }),
     );

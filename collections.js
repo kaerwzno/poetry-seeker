@@ -121,6 +121,7 @@ function openDialog(body) {
 
 function source(id) {
   const [code, part, row] = id.split('-');
+  if (!['sc','hj'].includes(code)) return editions.find(g=>g.code===code).source+' · 第 '+row+' 条';
   const file =
     code === 'sc'
       ? 'ci.song.' + part + '.json'
@@ -187,6 +188,7 @@ $('#info').onclick = () =>
   <p>原始 ${format(audit.raw)} 条，同集内按段落序列合并 ${audit.duplicates} 条，保留 ${format(works.length)} 篇。署名不同的同文共 ${audit.conflictingAuthors} 组，含“□”的正文共 ${audit.withGap} 篇。</p>`,
     )
     .join('')}
-  <p>《全宋词》按词牌显示，原文保留异体字与缺字符号。“月”也命中“四月”“岁月”，字面出现不等于意象出现。时期标签来自选集，不能推断确切写作年代。</p>
+  <p>唐诗按 OpenCC 简体转写，元曲含剧曲片段，清代仅纳兰性德一人。《全宋词》按词牌显示，原文保留异体字与缺字符号。“月”也命中“四月”“岁月”，字面出现不等于意象出现。时期标签来自选集，不能推断确切写作年代。</p>
   <small>chinese-poetry · ${editions[0].revision.slice(0, 8)}</small></div>`);
+$('.jump').innerHTML=editions.map(g=>`<a href="#${g.code}">${g.name} ↓</a>`).join('');
 query('月');

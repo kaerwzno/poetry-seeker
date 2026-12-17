@@ -193,3 +193,5 @@ footer {
 .metrics {
   overflow-wrap: anywhere;
 }
+.jump {flex-wrap:wrap}
+.edition h2 {flex-wrap:wrap}
