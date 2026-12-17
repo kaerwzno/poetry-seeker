@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>诗语寻踪 · 花间集</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="icon" href="assets/seal.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="logo" href="index.html"><img src="assets/seal.svg" alt="" />诗语寻踪</a>
+        <nav id="nav" aria-label="功能导航"></nav>
+        <button id="help" data-action="guide"><i data-icon="book"></i>研读指南</button>
+      </div>
+    </header>
+    <section class="hero">
+      <div class="wrap">
+        <div class="headline">
+          <h1>花间集</h1>
+          <span class="stamp">五代</span>
+          <div id="stats"></div>
+        </div>
+        <form id="search">
+          <i data-icon="search"></i
+          ><input
+            id="query"
+            aria-label="检索词语"
+            autocomplete="off"
+            placeholder="输入词语，探寻诗词中的关联"
+          />
+          <label class="author"><select id="author" aria-label="筛选词人"></select></label>
+          <button id="submit">检 索</button>
+        </form>
+      </div>
+    </section>
+    <main class="wrap" id="app"></main>
+    <footer class="wrap">诗语寻踪　·　《花间集》十卷　<span>数据源　chinese-poetry</span></footer>
+    <dialog id="detail"></dialog>
+    <script src="corpus.js"></script>
+    <script src="engine.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>
