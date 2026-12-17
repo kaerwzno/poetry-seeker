@@ -11,7 +11,7 @@ class TimeView {
       hero(
         this.name,
         '对读',
-        `<form id="search">${icon('search')}<input aria-label="研究词条" list="vocabulary" id="query" autocomplete="off" value="${words[this.term]}"><datalist id="vocabulary">${words.map((w) => '<option>' + w + '</option>').join('')}</datalist><button id="submit">探寻</button></form>`,
+        `<form id="search">${icon('search')}<input aria-label="研究词条" list="vocabulary" id="query" maxlength="12" autocomplete="off" value="${words[this.term]}"><datalist id="vocabulary">${words.map((w) => '<option>' + w + '</option>').join('')}</datalist><button id="submit">探寻</button></form>`,
       ) +
       `<main class="wrap"><div class="panel strip"><div class="picks">${['月', '相思', '残月', '落花', '春水', '酒', '梦', '故乡'].map((w) => `<button data-w="${words.indexOf(w)}" class="${w === words[this.term] ? 'picked' : ''}">${w}</button>`).join('')}</div>
       ${select('period', ['选集对读 · 花间与宋词', '作者分期 · 北宋与南宋'], this.mode, '比较范围')}</div>
@@ -28,9 +28,14 @@ class TimeView {
       </div></div>
       <div id="comparison"></div>
       <div class="tail"><label><input type="checkbox" id="omit" ${this.omit ? 'checked' : ''}> 移除各组最高产具名作者</label><button id="save">导出对照表 ↓</button></div></section>
-      <section id="proof" class="panel"></section></div></main>`;
+      <section id="proof" class="panel"></section></div><section class="panel" id="timeline"></section></main>`;
     $('#query').onfocus = (e) => e.target.select();
-    $('#query').oninput = (e) => e.target.setCustomValidity('');
+    $('#query').oninput = (e) => {
+      e.target.setCustomValidity('');
+      $('#vocabulary').replaceChildren(
+        ...db.suggest(e.target.value.trim()).map((w) => new Option(w, w)),
+      );
+    };
     $('#search').onsubmit = (e) => {
       e.preventDefault();
       const i = words.indexOf($('#query').value.trim());
@@ -63,6 +68,17 @@ class TimeView {
   }
   draw() {
     const v = this.term;
+    const counts = db.call('history', v, +this.omit);
+    $('#timeline').innerHTML =
+      `<div class="bar"><h2>${icon('time')}三组样本中的「${words[v]}」</h2><small>字面覆盖率 · 未推断作品年份${this.omit ? ' · 已剔除每组首位作者' : ''}</small></div>
+      <div class="timeline">${[0, 2, 3]
+        .map((g, i) => {
+          const n = counts[2 * i],
+            h = counts[2 * i + 1];
+          return `<div><b>${samples[g]}</b><strong>${ratio(h, n)}</strong><small>${h} / ${n} 篇</small><i style="width:${ratio(h, n)}"></i></div>`;
+        })
+        .join('')}</div>`;
+
     const list = (this.list = db.slots.map((g, i) =>
       g.prepare(this.mode * 2 + i, this.minimum, this.window, this.omit).top(v, this.k),
     ));

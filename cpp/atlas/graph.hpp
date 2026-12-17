@@ -1,4 +1,5 @@
 #pragma once
+#include "heap.hpp"
 #include <algorithm>
 #include <cmath>
 #include <functional>
@@ -152,7 +153,7 @@ class Cooccurrence {
                 return a.works.size() > b.works.size();
             return a.other(v) < b.other(v);
         };
-        std::priority_queue<int, std::vector<int>, decltype(better)> heap(better);
+        BinaryHeap<int, decltype(better)> heap(better);
         for (int id : adj(v)) {
             heap.push(id);
             if (int(heap.size()) > k)
@@ -199,12 +200,12 @@ class Cooccurrence {
         std::vector<int> prev(size(), -1);
         std::vector<double> dist(size(), std::numeric_limits<double>::infinity());
         using Item = std::pair<double, int>;
-        std::priority_queue<Item, std::vector<Item>, std::greater<Item>> heap;
+        BinaryHeap<Item, std::greater<Item>> heap;
         std::queue<Item> fifo;
         auto push = [&](double d, int v) {
             dist[v] = d;
             if (weighted)
-                heap.emplace(d, v);
+                heap.push({d, v});
             else
                 fifo.emplace(d, v);
         };

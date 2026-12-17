@@ -115,3 +115,50 @@ API(nearest) void nearest(double x, double y) {
     out.clear();
     emit(places.nearest(x, y));
 }
+#include "text.hpp"
+namespace {
+SuffixLab lab;
+PrefixTree trie;
+} // namespace
+API(makeTrie) void makeTrie() { trie.build(input); }
+API(suggest) void suggest() {
+    auto ids = trie.find(input);
+    out.assign(ids.begin(), ids.end());
+}
+API(suffix) void suffix() {
+    lab.build(input);
+    out.clear();
+    emit(lab.repeated());
+    for (int i = 0; i < int(lab.sa.size()); ++i)
+        emit(lab.sa[i], lab.lcp[i]);
+}
+API(searchText) void searchText() {
+    out.clear();
+    lab.trace.clear();
+    int lo = lab.bound(input, false), hi = lab.bound(input, true);
+    emit(lo, hi);
+    for (int x : lab.scan(input))
+        emit(x);
+    for (auto &step : lab.trace)
+        for (int x : step)
+            emit(x);
+}
+API(history) void history(int term, int omit) {
+    out.clear();
+    for (int sample : {0, 2, 3}) {
+        int excluded = omit ? corpus.prolific(sample) : -1;
+        int n = 0, hits = 0;
+        for (const auto &work : corpus.works) {
+            if (!corpus.includes(work, sample) || (excluded >= 0 && work.author == excluded))
+                continue;
+            ++n;
+            if (std::any_of(work.hits.begin(), work.hits.end(),
+                            [&](auto h) { return h.term == term; }))
+                ++hits;
+        }
+        emit(n, hits);
+    }
+}
+
+#include "centrality.hpp"
+API(centrality) void centrality(int slot) { out = Centrality::compute(graphs[slot]); }

@@ -62,5 +62,33 @@ with sync_playwright() as pw:
     p.locator("[data-reading]").first.click()
     check("dialog", "大江东去")
     p.keyboard.press("Escape")
+    p.click('a[href="#lab"]')
+    check(".experiments", "17.47")
+    check(".experiments", "23.83")
+    p.locator("[data-bridge]").first.click()
+    check("#proof", "邻接词数")
+    p.select_option("#to", "100")
+    check(".experiments", "起终点相同")
+    p.click('[data-lab="1"]')
+    check(".experiments", "2,975")
+    p.fill("#query", "帘")
+    p.click("#submit")
+    check(".experiments", "KMP · 99")
+    p.click("#forward")
+    check("#iteration", "第 2")
+    p.fill("#query", "天涯陌上不可能")
+    p.click("#submit")
+    check("#proof", "0 处")
+    for w in (360, 768, 920, 1440):
+        p.set_viewport_size(dict(width=w, height=900))
+        for view in ("time", "lineage", "land", "lab"):
+            p.click('a[href="#' + view + '"]')
+            p.wait_for_function(
+                'document.title.includes(document.querySelector("#menu .current").textContent)'
+            )
+            assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), (
+                w,
+                view,
+            )
     assert not errors, errors
     print("Atlas UI OK")

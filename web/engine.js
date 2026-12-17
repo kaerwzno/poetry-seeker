@@ -29,7 +29,14 @@ class Atlas {
     );
     this.send(data);
     this.api.init(this.words.length, this.docs.length);
+    this.send(this.words.flatMap((w) => [...Array.from(w, (c) => c.codePointAt(0)), 0]));
+    this.api.makeTrie();
     this.slots = [new GraphView(this, 0), new GraphView(this, 1)];
+  }
+  suggest(key) {
+    if (!key) return this.words;
+    this.send(Array.from(key, (c) => c.codePointAt(0)));
+    return this.call('suggest').map((i) => this.words[i]);
   }
   send(values) {
     const ptr = this.api.buffer(values.length);
@@ -117,3 +124,37 @@ class PortraitModel {
   }
 }
 if (typeof module !== 'undefined') module.exports.PortraitModel = PortraitModel;
+
+class TextLab {
+  constructor(engine) {
+    this.engine = engine;
+    const input = [],
+      positions = (this.positions = []);
+    editions[0].works.forEach(({ paragraphs }, id) =>
+      paragraphs.forEach((text) => {
+        for (const [line] of text.matchAll(/\p{Script=Han}+/gu)) {
+          const chars = Array.from(line);
+          chars.forEach((ch, j) => {
+            input.push(ch.codePointAt(0));
+            positions.push({ id, text: chars.slice(j).join('') });
+          });
+          input.push(0);
+          positions.push(null);
+        }
+      }),
+    );
+    engine.send(input);
+    const [repeated, ...data] = engine.call('suffix');
+    this.repeated = repeated;
+    this.sa = [];
+    for (let i = 0; i < data.length; i += 2) this.sa.push({ ...positions[data[i]], lcp: data[i + 1] });
+  }
+  search(word) {
+    this.engine.send(Array.from(word, (x) => x.codePointAt(0)));
+    const [lo, hi, brute, bc, kmp, kc, ...data] = this.engine.call('searchText');
+    const trace = [];
+    for (let j = 0; j < data.length; j += 5) trace.push(data.slice(j, j + 5));
+    return { lo, hi, brute, bc, kmp, kc, trace };
+  }
+}
+if (typeof module !== 'undefined') module.exports.TextLab = TextLab;

@@ -80,3 +80,14 @@ test('KD 树与穷举近邻一致，地域覆盖率分母与人均分开',()=>{
     assert.equal(research.call('nearest',x,y)[0],brute);
  }
 });
+test('WASM 后缀倍增、LCP、KMP 与朴素匹配及 Trie 前缀提示',()=>{
+ const text=new Atlas.TextLab(research);
+ assert.equal(text.repeated,2975);
+ assert.equal(text.sa.length,21270);
+ for(const [word,n] of [['帘',99],['相思',17],['明月',11],['不存在的片段',0],['小山重叠金明灭',1]]){
+   const {lo,hi,brute,kmp}=text.search(word);
+   assert.deepEqual([hi-lo,brute,kmp],[n,n,n]);
+ }
+ assert.deepEqual(research.suggest('明'),research.words.filter(w=>w.startsWith('明')));
+ assert.deepEqual(research.call('history',0,0),[497,132,2419,742,2509,822]);
+});

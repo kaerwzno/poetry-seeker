@@ -1,3 +1,4 @@
+#include "../cpp/atlas/centrality.hpp"
 #include "../cpp/atlas/graph.hpp"
 #include <cassert>
 using namespace atlas;
@@ -21,4 +22,10 @@ int main(){
     g.build(c,0,2,false,false);
     assert(g.links()==2);
     assert(g.path(0,2,false).cost==2);
+    assert(Centrality::compute(g)[1]==1);
+    // 四边形每个节点只有一对端点会经由它，且有两条等长路。
+    Corpus square{{1,1,1,1},{}};
+    for(int i=0;i<4;++i)square.works.push_back({0,0,0,{{i,0,0},{(i+1)%4,0,1}}});
+    g.build(square,0,1,false,false);
+    for(double score:Centrality::compute(g))assert(std::abs(score-1.0/6)<1e-10);
 }
