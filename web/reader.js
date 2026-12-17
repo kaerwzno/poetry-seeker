@@ -5,6 +5,8 @@ function mountReader() {
   const allowed = ['collections.html', 'huajian.html'];
   function openPage(name) {
     if (!allowed.includes(name)) return;
+    pages.time.pause();
+    pages.lineage.stop();
     if (!dialog.open) dialog.showModal();
     if (globalThis.offlinePages) frame.srcdoc = offlinePages[name];
     else frame.src = name;

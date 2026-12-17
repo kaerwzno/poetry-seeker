@@ -44,7 +44,7 @@ const chapters = {
 };
 function hero(title, seal, controls) {
   const [n, q] = chapters[title];
-  return `<section class="hero"><div class="veil"></div><div class="wrap"><div class="headline"><h1>${title}</h1><span class="stamp">${seal}</span><span class="inscription">以诗为经，以时空为纬，寻千年文脉之踪。</span></div>
+  return `<section class="hero"><div class="veil"></div><div class="wrap"><div class="headline"><h1>${title}</h1><span class="stamp">${n}·${seal}</span><span class="inscription">以诗为经，以时空为纬，寻千年文脉之踪。</span></div>
   <div class="topic">${q}</div>${controls}</div></section>`;
 }
 // 分层的远山共享同一组取样点，窗口变化时保持山形与星位稳定。
@@ -72,6 +72,8 @@ function mountainScroll() {
 }
 const scenery = mountainScroll();
 function modal(html) {
+  pages.time.pause();
+  pages.lineage.stop();
   const d = $('#modal');
   d.innerHTML = '<button class="tool" aria-label="关闭">×</button>' + html;
   d.querySelector('button').onclick = () => d.close();

@@ -16,7 +16,6 @@ class TimeView {
     this.omit = false;
     $('#omit').checked = false;
     this.draw();
-    this.proof(index === 0 ? 0 : 1, 0, false);
   }
   chronicle() {
     const sequence = this.mode ? [2, 3] : eras;
@@ -40,6 +39,8 @@ class TimeView {
           return ` C${mid} ${py} ${mid} ${y} ${x} ${y}`;
         })
         .join('');
+    const previous = this.previous;
+    this.previous = { points, line };
     const options = (which) =>
       `<select aria-label="${which ? '右' : '左'}侧选集" id="era${which}">${sequence.map((v) => `<option value="${v}" ${this.pair[which] === v ? 'selected' : ''}>${samples[v]}</option>`).join('')}</select>`;
     const current = $('#playEras')?.textContent || '▷ 逐期播放';
@@ -52,6 +53,30 @@ class TimeView {
       ${data.map(({ v, hits, total }, i) => `<button data-era="${i}" aria-pressed="${v === this.pair[this.focus]}" style="--at:${points[i][1]}px"><b>${this.mode ? ['北宋', '南宋'][i] : periods[i]}</b><small>${samples[v]}</small><i></i><strong>${ratio(hits, total)}</strong><small>${format(hits)} / ${format(total)} 篇</small></button>`).join('')}
       </div><div class="eraNote">${this.mode ? '按作者生卒分组，跨越 1127 年者不入样本。' : '点一盏灯，读当时诗句　·　横轴按时代等距排列，元曲含剧曲片段，清代仅纳兰性德。'}${this.omit ? '　已移除各组最高产具名作者。' : ''}</div></div>
       <div id="leaf" aria-live="polite"></div>`;
+    if (
+      previous?.points.length === points.length &&
+      previous.line !== line &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      const timing = { duration: 720, easing: 'cubic-bezier(.3,.05,.25,1)' };
+      $$('.eras button i').forEach((lamp, i) => {
+        const diff = previous.points[i][1] - points[i][1];
+        lamp.animate(
+          [
+            { top: `calc(52.5px + ${((points[i][1] + diff) * 90) / 68}px)` },
+            { top: `calc(52.5px + ${(points[i][1] * 90) / 68}px)` },
+          ],
+          timing,
+        );
+      });
+      const stroke = $('.eras svg .inkLine');
+      stroke.classList.remove('inkLine');
+      stroke.animate(
+        [previous.line, line].map((d) => ({ d: 'path("' + d + '")' })),
+        timing,
+      );
+      $('.eras svg path:first-of-type').animate([{ opacity: 0 }, { opacity: 1 }], timing);
+    }
     $('#samplePair').innerHTML = options(0) + ' 对读 ' + options(1);
     $$('[data-era]').forEach(
       (b) =>
@@ -142,6 +167,8 @@ class TimeView {
         sample: v,
         other: this.pair[1 - side],
         omit: this.omit,
+        same: this.window,
+        minimum: this.minimum,
       });
       location.hash = 'network';
     };
@@ -278,7 +305,7 @@ class TimeView {
       b.onmouseleave = () => $$('.lit').forEach((n) => n.classList.remove('lit'));
       b.onclick = () => this.proof(+b.dataset.side, +b.dataset.j);
     });
-    this.proof(list[0].length ? 0 : 1, 0, false);
+    this.proof(this.focus, 0, false);
   }
   proof(i, j, scroll = true) {
     const e = this.list[i][j],

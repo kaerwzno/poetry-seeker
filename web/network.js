@@ -13,8 +13,11 @@ class Network {
   render() {
     const { term: t, sample: s, other: o } = this;
     if (s > 3 || o > 3) this.omit = false;
-    const [g, h] = db.slots.map((graph, i) => graph.prepare(i ? o : s, 1, this.same, this.omit));
-    const neighbors = g.top(t, 10).filter((e) => e.n >= this.minimum);
+    const [g] = db.slots.map((graph, i) => graph.prepare(i ? o : s, 1, this.same, this.omit));
+    const neighbors = g
+      .top(t, words.length)
+      .filter((e) => e.n >= this.minimum)
+      .slice(0, 10);
     const ids = neighbors.map((e) => e.term);
     const chords = ids
       .flatMap((v, j) =>
@@ -63,7 +66,7 @@ class Network {
   <div class="note">${ids.length ? '点词看它与中心词的原句，点金色弧线查两位邻居的组合。' : '没有达到门槛的组合，试试降低篇数或换一个词。'}</div>
   <div class="knots">${chords.map((e, j) => `<button data-edge="${ids.length + j}">${words[e.from]} · ${words[e.term]}</button>`).join('')}</div></section>
   <section class="panel" id="proof"></section></div>
-  <div class="lablane"><div><h2>两个词从未同篇，能否找到一首接一首的阅读路线？</h2><p>每条边都能打开作品。最短路只帮你挑选串读顺序，并不能证明两个词的意思相近。</p></div><a href="#lab">进入算法工坊 →</a></div></main>`;
+  <div class="lablane"><div><h2>两个词从未同篇，能否找到一首接一首的阅读路线？</h2><p>每条边都能打开作品。最短路只帮你挑选串读顺序，并不能证明两个词的意思相近。</p></div><a id="bridgeRead" href="#lab">串读「相思」和「春水」 →</a></div></main>`;
     for (const [id, key] of [
       ['webTerm', 'term'],
       ['sourceGroup', 'sample'],
@@ -101,6 +104,14 @@ class Network {
         }
       };
     });
+    $('#bridgeRead').onclick = () =>
+      Object.assign(pages.lab, {
+        mode: 0,
+        a: words.indexOf('相思'),
+        b: words.indexOf('春水'),
+        sample: 0,
+        threshold: 1,
+      });
     this.inspect(ids.length ? 0 : -1, 0, false);
   }
   inspect(i, side, scroll) {

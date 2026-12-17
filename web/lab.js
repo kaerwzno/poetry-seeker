@@ -1,7 +1,7 @@
 class Lab {
   name = '算法工坊';
   mode = 0;
-  a = 100;
+  a = words.indexOf('相思');
   b = 0;
   sample = 0;
   threshold = 1;
@@ -16,7 +16,7 @@ class Lab {
         '实验',
         `<div class="duet">${this.mode ? `<form id="search">${icon('search')}<input id="query" aria-label="查找内容" autocomplete="off" maxlength="32" value="${escapeHTML(this.phrase)}" required><button id="submit">查找</button></form>` : `${select('from', words, this.a, '起点词')} → ${select('to', words, this.b, '终点词')}`}</div>`,
       ) +
-      `<main class="wrap"><div class="strip panel"><div class="switches"><button data-lab="0" class="${this.mode ? '' : 'picked'}">图与最短路径</button><button data-lab="1" class="${this.mode ? 'picked' : ''}">字符串查找</button></div>
+      `<main class="wrap"><div class="strip panel"><div class="switches"><button data-lab="0" class="${this.mode ? '' : 'picked'}">意象串读</button><button data-lab="1" class="${this.mode ? 'picked' : ''}">字符串查找</button></div>
     ${
       this.mode
         ? '<small>花间集 · C++17 / WebAssembly</small>'
@@ -27,7 +27,7 @@ class Lab {
             '支持篇数',
           )}</div>`
     }</div>
-   <div class="layout"><section class="panel experiments"></section><section id="proof" class="panel"></section></div></main>`;
+   ${this.mode ? '' : '<section id="readPath" class="panel"></section>'}<div class="layout"><section class="panel experiments"></section><section id="proof" class="panel"></section></div></main>`;
     $$('[data-lab]').forEach(
       (el) =>
         (el.onclick = () => {
@@ -67,8 +67,59 @@ class Lab {
       `<div class="bar"><h2>${icon('book')}原文证据</h2><small>${ids.length} 篇</small></div><div class="summary"><strong>${keys.join(' × ')}</strong>${summary}</div><div class="records"></div>`;
     excerpts($('#proof .records'), ids, keys);
   }
+  trail(g) {
+    const { a, b } = this;
+    const path = g.route(a, b, true).nodes;
+    const title = !path.length
+      ? '当前图中找不到一条串读路线'
+      : path.length === 1
+        ? '起点与终点相同'
+        : path.length === 2
+          ? '从一篇作品中读到两个词'
+          : `借「${path
+              .slice(1, -1)
+              .map((i) => words[i])
+              .join('、')}」串读`;
+    const cards = path.slice(1).map((next, k) => {
+      const start = path[k];
+      const edge = g.top(start, words.length).find((e) => e.term === next);
+      const ids = g.evidence(start, edge.id);
+      const w = db.docs[ids[0]];
+      return `<button data-turn-poem="${ids[0]}" data-hop="${k}" style="--lag:${k * 175}ms">
+         <small>第 ${k + 1} 步　${words[start]} → ${words[next]}　·　${ids.length} 篇可读</small>
+         <span>${evidenceLines(w.paragraphs, [words[start], words[next]])}</span>
+         <small>${escapeHTML(w.author)}《${escapeHTML(w.title || w.rhythmic)}》 ↗</small></button>`;
+    });
+    const direct = g.top(a, words.length).some((e) => e.term === b);
+    const intro = direct
+      ? '两个词有直接连边。还可以比较绕行后，每步的共现支持是否更强。'
+      : '在当前门槛下，两词之间没有直接边。';
+    $('#readPath').innerHTML =
+      `<div class="bar"><h2>${title}</h2><div class="switches"><button data-example="春水">相思 → 春水</button><button data-example="月">相思 → 月</button></div></div>
+       <div class="journeyWords">${path.map((i) => `<b>${words[i]}</b>`).join('<i>⟶</i>')}</div>
+       <p>${a === b ? '请选择两个不同的词。' : intro}${cards.length ? '按 Dijkstra 最小累计代价选路，每步展示一篇例作，点诗句可展开。路径不能证明语义相近。' : '可换词或调低共现门槛。'}</p>
+       <div class="poemSteps">${cards.join('')}</div>`;
+    $$('[data-turn-poem]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          const k = +el.dataset.hop;
+          readDoc(+el.dataset.turnPoem, [words[path[k]], words[path[k + 1]]]);
+        }),
+    );
+    $$('[data-example]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          this.a = words.indexOf('相思');
+          this.b = words.indexOf(el.dataset.example);
+          this.sample = 0;
+          this.threshold = 1;
+          this.render();
+        }),
+    );
+  }
   paths() {
     const g = db.slots[0].prepare(this.sample, [1, 2, 5, 10, 20][this.threshold], false, false);
+    this.trail(g);
     const { a, b } = this,
       steps = [];
     const vertexCount = words.filter((_, i) => g.size(i)).length;

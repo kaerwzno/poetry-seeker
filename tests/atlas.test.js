@@ -164,3 +164,14 @@ test('零命中地点退出近邻查询，保留地区总篇数和作者等权�
   research.call('regions', lone);
   assert.equal(research.call('nearest', 0, 0)[0], -1);
 });
+test('《花间集》相思与春水不直接共现，借鸳鸯回到两组独立证据', () => {
+  const g = research.slots[0].prepare(0, 1, false, false);
+  const [x, y, z] = ['相思', '鸳鸯', '春水'].map((w) => research.words.indexOf(w));
+  assert.ok(!g.top(x, 159).some((e) => e.term === z));
+  g.prepare(0, 2, false, false);
+  const path = g.route(x, z, true);
+  assert.deepEqual(path.nodes, [x, y, z]);
+  assert.ok(Math.abs(path.cost - 39.5) < 1e-10);
+  assert.equal(g.top(x, 159).find((e) => e.term === y).n, 3);
+  assert.equal(g.top(y, 159).find((e) => e.term === z).n, 2);
+});
