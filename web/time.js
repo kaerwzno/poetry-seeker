@@ -174,21 +174,18 @@ class TimeView {
           g.size(this.term),
         ];
       if (!list.length) rows.push([...head, '无邻居']);
-      list.forEach((e, j) =>
-        rows.push([
-          ...head,
-          j + 1,
-          words[e.term],
-          e.n,
-          e.union,
-          e.weight,
-          g
-            .evidence(this.term, e.id)
-            .map((x) => db.docs[x].id)
-            .join(' '),
-        ]),
-      );
+      list.forEach((e, j) => {
+        const ids = g.evidence(this.term, e.id).map((x) => db.docs[x].id);
+        // 分列输出，避免电子表格的单元格字符上限截断高频词的证据。
+        const cells = [];
+        for (let offset = 0; offset < ids.length; offset += 1500)
+          cells.push(ids.slice(offset, offset + 1500).join(' '));
+        rows.push([...head, j + 1, words[e.term], e.n, e.union, e.weight, ...cells]);
+      });
     });
+    const width = Math.max(...rows.map((row) => row.length));
+    while (rows[0].length < width) rows[0].push('作品编号续' + (rows[0].length - 12));
+    for (const row of rows) while (row.length < width) row.push('');
     download('意象流变-' + words[this.term], rows);
   }
 }

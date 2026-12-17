@@ -44,50 +44,76 @@ test('去首位具名作者、最短路与孤立点', () => {
 require('../data/people');
 const research = new Atlas(people);
 const profiles = new Atlas.PortraitModel(research);
-test('Kruskal 森林、署名排除、余弦分解、等距抽样',()=>{
- profiles.prepare(true,0);
- assert.equal(profiles.sizes[0],358);
- assert.equal(profiles.sizes[1],628);
- const {rows,similarity}=profiles.compare(0,1);
- assert.ok(Math.abs(similarity[0]-1)<1e-10);
- assert.ok(Math.abs(rows.reduce((s,r)=>s+r.share,0)-similarity[1])<1e-10);
- for(const row of rows){
-  const ids=profiles.evidence(0,row.t);
-  assert.equal(ids.length,row.x);
-  for(const id of ids)assert.equal(research.docs[id].author,'苏轼');
- }
- for(const k of [1,4,8]){
-   const {labels,edges}=profiles.forest(k);
-   assert.equal(new Set(labels).size,k);
-   assert.equal(edges.length,people.length-k);
-   assert.ok(edges.every(([x,y,v],i)=>labels[x]===labels[y]&&(!i||v<=edges[i-1][2])));
- }
- profiles.prepare(false,50);
- assert.equal(profiles.sizes[0],50);assert.equal(profiles.sizes[6],9);
+test('Kruskal 森林、署名排除、余弦分解、等距抽样', () => {
+  profiles.prepare(true, 0);
+  assert.equal(profiles.sizes[0], 358);
+  assert.equal(profiles.sizes[1], 628);
+  const { rows, similarity } = profiles.compare(0, 1);
+  assert.ok(Math.abs(similarity[0] - 1) < 1e-10);
+  assert.ok(Math.abs(rows.reduce((s, r) => s + r.share, 0) - similarity[1]) < 1e-10);
+  for (const row of rows) {
+    const ids = profiles.evidence(0, row.t);
+    assert.equal(ids.length, row.x);
+    for (const id of ids) assert.equal(research.docs[id].author, '苏轼');
+  }
+  for (const k of [1, 4, 8]) {
+    const { labels, edges } = profiles.forest(k);
+    assert.equal(new Set(labels).size, k);
+    assert.equal(edges.length, people.length - k);
+    assert.ok(edges.every(([x, y, v], i) => labels[x] === labels[y] && (!i || v <= edges[i - 1][2])));
+  }
+  profiles.prepare(false, 50);
+  assert.equal(profiles.sizes[0], 50);
+  assert.equal(profiles.sizes[6], 9);
 });
-test('KD 树与穷举近邻一致，地域覆盖率分母与人均分开',()=>{
- profiles.prepare(false,0);
- const points=people.map((p,i)=>[i,0,Math.round((p.x-100)*3400),Math.round((40-p.y)*4000)]);
- research.send(points.flat());
- const [id,n,total,count,mean]=research.call('regions',0);
- assert.equal(n,people.length);
- assert.equal(total,profiles.sizes.reduce((a,b)=>a+b));
- assert.equal(count,people.reduce((s,p,i)=>s+profiles.evidence(i,0).length,0));
- assert.ok(Math.abs(mean-people.reduce((s,p,i)=>s+profiles.evidence(i,0).length/profiles.sizes[i],0)/n)<1e-9);
- for(let x=0;x<850;x+=39)for(let y=0;y<640;y+=47){
-    const d=([,,a,b])=>(a/100-x)**2+(b/100-y)**2;
-    const brute=points.slice().sort((a,b)=>d(a)-d(b))[0][0];
-    assert.equal(research.call('nearest',x,y)[0],brute);
- }
+test('KD 树与穷举近邻一致，地域覆盖率分母与人均分开', () => {
+  profiles.prepare(false, 0);
+  const points = people.map((p, i) => [
+    i,
+    0,
+    Math.round((p.x - 100) * 3400),
+    Math.round((40 - p.y) * 4000),
+  ]);
+  research.send(points.flat());
+  const [id, n, total, count, mean] = research.call('regions', 0);
+  assert.equal(n, people.length);
+  assert.equal(
+    total,
+    profiles.sizes.reduce((a, b) => a + b),
+  );
+  assert.equal(
+    count,
+    people.reduce((s, p, i) => s + profiles.evidence(i, 0).length, 0),
+  );
+  assert.ok(
+    Math.abs(
+      mean - people.reduce((s, p, i) => s + profiles.evidence(i, 0).length / profiles.sizes[i], 0) / n,
+    ) < 1e-9,
+  );
+  for (let x = 0; x < 850; x += 39)
+    for (let y = 0; y < 640; y += 47) {
+      const d = ([, , a, b]) => (a / 100 - x) ** 2 + (b / 100 - y) ** 2;
+      const brute = points.slice().sort((a, b) => d(a) - d(b))[0][0];
+      assert.equal(research.call('nearest', x, y)[0], brute);
+    }
 });
-test('WASM 后缀倍增、LCP、KMP 与朴素匹配及 Trie 前缀提示',()=>{
- const text=new Atlas.TextLab(research);
- assert.equal(text.repeated,2975);
- assert.equal(text.sa.length,21270);
- for(const [word,n] of [['帘',99],['相思',17],['明月',11],['不存在的片段',0],['小山重叠金明灭',1]]){
-   const {lo,hi,brute,kmp}=text.search(word);
-   assert.deepEqual([hi-lo,brute,kmp],[n,n,n]);
- }
- assert.deepEqual(research.suggest('明'),research.words.filter(w=>w.startsWith('明')));
- assert.deepEqual(research.call('history',0,0),[497,132,2419,742,2509,822]);
+test('WASM 后缀倍增、LCP、KMP 与朴素匹配及 Trie 前缀提示', () => {
+  const text = new Atlas.TextLab(research);
+  assert.equal(text.repeated, 2975);
+  assert.equal(text.sa.length, 21270);
+  for (const [word, n] of [
+    ['帘', 99],
+    ['相思', 17],
+    ['明月', 11],
+    ['不存在的片段', 0],
+    ['小山重叠金明灭', 1],
+  ]) {
+    const { lo, hi, brute, kmp } = text.search(word);
+    assert.deepEqual([hi - lo, brute, kmp], [n, n, n]);
+  }
+  assert.deepEqual(
+    research.suggest('明'),
+    research.words.filter((w) => w.startsWith('明')),
+  );
+  assert.deepEqual(research.call('history', 0, 0), [497, 132, 2419, 742, 2509, 822]);
 });

@@ -3,6 +3,8 @@
 from playwright.sync_api import sync_playwright
 from shutil import which
 import os
+import csv
+from pathlib import Path
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which("chromium"))
@@ -10,12 +12,45 @@ with sync_playwright() as pw:
     errors = []
     p.on("pageerror", lambda e: errors.append(str(e)))
     p.set_default_timeout(4000)
-    p.goto(os.getenv("POETRY_URL", "http://127.0.0.1:7391"))
+    packed = os.getenv("POETRY_HTML")
+    if packed:
+        p.context.set_offline(True)
+        p.set_content(Path(packed).read_text(encoding="utf-8"))
+        p.click("a.cross")
+        frame = p.frame_locator("#reader iframe")
+        frame.locator("#results #sc").wait_for()
+        frame.locator("#query").fill("明月几时有")
+        frame.locator("#submit").click()
+        assert "苏轼" in frame.locator("#results").inner_text()
+        frame.locator("a.cross").click()
+        frame.locator("#stats").wait_for()
+        frame.locator("a.logo").click()
+        assert not p.locator("#reader").is_visible()
+    else:
+        p.goto(os.getenv("POETRY_URL", "http://127.0.0.1:7391"))
 
     def check(sel, text):
         assert text in p.inner_text(sel), p.inner_text(sel)
 
     check("#proof", "74 ÷ 311")
+    for terms in (["月", "明月"], ["明月", "月"]):
+        marks = p.evaluate(
+            """keys => {
+          const block = document.createElement('article');
+          block.innerHTML = evidenceLines(['明月','明月明月'], keys);
+          return [block.innerText, ...['m1','m2'].map(cls => block.querySelector('.'+cls).textContent)];
+        }""",
+            terms,
+        )
+        assert marks == ["明月明月", *terms]
+    with p.expect_download() as dl:
+        p.click("#save")
+    with dl.value.path().open(encoding="utf-8-sig") as handle:
+        rows = list(csv.reader(handle))
+    assert len(rows) == 17 and len(rows[0]) > 13
+    for row in rows[1:]:
+        assert len(row) == len(rows[0]) and max(map(len, row)) < 32767
+        assert len(set(" ".join(row[12:]).split())) == int(row[9])
     p.click('[data-side="1"][data-j="0"]')
     check("#proof", "4,045")
     p.locator("[data-doc]").first.click()
@@ -35,6 +70,11 @@ with sync_playwright() as pw:
     assert "故乡" in dl.value.path().read_text()
     p.click('a[href="#lineage"]')
     check(".similarity", "0.9266")
+    p.click("#robust")
+    check('[data-pair="0"]', "第 5 名")
+    check('[data-pair="0"]', "第 24 名")
+    p.click('[data-pair="0"]')
+    check(".duoHead", "358 篇")
     p.click('[data-rel="5"]')
     check(".citation", "词效稼轩")
     p.locator(".balance").first.click()

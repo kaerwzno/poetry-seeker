@@ -94,7 +94,7 @@ class Lineage {
      )
      .join('')}</div>
    <div class="note">${names[b]} 在此排名中位列第 ${order.indexOf(b) + 1}</div></section>
-   <section class="panel"><div class="bar"><h2>${icon('book')}文献关系</h2><small>点击换一组</small></div>
+   <section class="panel"><div class="bar"><h2>${icon('book')}文献关系</h2><button id="robust">抽样前后对照 ↗</button></div>
    <div class="relations">${relations.map(([x, y, type], i) => `<button data-rel="${i}"><small>${type}</small>${x} · ${y}</button>`).join('')}</div></section></aside>
    </div><section id="parallel"></section></main>`;
     $('#right').options[a].disabled = true;
@@ -109,6 +109,7 @@ class Lineage {
     bind('idf', 'idf');
     bind('cap', 'cap');
     if (this.tree) bind('groups', 'groups', 1);
+    $('#robust').onclick = () => this.stability();
     $('#swap').onclick = () => {
       this.a = b;
       this.b = a;
@@ -143,6 +144,43 @@ class Lineage {
     $$('[data-bio]').forEach((el) => (el.onclick = () => authorInfo(+el.dataset.bio)));
     $$('[data-term]').forEach((el) => (el.onclick = () => this.read(+el.dataset.term, true)));
     if (rows.length) this.read(rows[0].t, false);
+  }
+  stability() {
+    // 同一权重下比较两批作品，每次按当前样本重新计算 IDF。
+    const pairs = relations.map(([x, y, type]) => [names.indexOf(x), names.indexOf(y), type]);
+    const index = pairs.findIndex(([a, b]) => a === this.a && b === this.b);
+    const tag = index < 0 ? '当前' : pairs.splice(index, 1)[0][2];
+    pairs.unshift([this.a, this.b, tag]);
+    const evaluate = (cap) => {
+      model.prepare(this.idf, cap);
+      return pairs.map(([a, b]) => {
+        const { similarity } = model.compare(a, b);
+        const rank = similarity.reduce(
+          (n, s, i) => n + Number(i !== a && (s > similarity[b] || (s === similarity[b] && i < b))),
+          1,
+        );
+        return { rank, score: similarity[b] };
+      });
+    };
+    const all = evaluate(0),
+      limited = evaluate(50);
+    model.prepare(this.idf, this.cap ? 50 : 0);
+    const cell = ({ rank, score }) =>
+      `<span><b>第 ${rank} 名</b><small>${score.toFixed(4)}</small></span>`;
+    modal(`<div class="guide"><h2>换一批作品，还相似吗？</h2>
+      <p>以左侧词人为参照，看右侧词人在其余 35 人中的名次及余弦值。下方列出全部十组小传关系。点一行对读原词。</p>
+      <div class="audit"><div><span>参照人 · 对照人</span><span>全部作品</span><span>至多 50 篇</span></div>
+      ${pairs.map(([a, b, type], i) => `<button data-pair="${i}"><span>${names[a]} · ${names[b]}<small>${type}</small></span>${cell(all[i])}${cell(limited[i])}</button>`).join('')}</div>
+      <p>${this.idf ? '覆盖率乘以按各批作品重算的 IDF' : '仅用作品覆盖率'}。每位作者按原始顺序等距取样，不足 50 篇则全取。一次抽样只能检验结果对该设定是否敏感。并称、交游和仿效的含义各异，请回到小传辨读。</p></div>`);
+    $$('[data-pair]').forEach(
+      (el) =>
+        (el.onclick = () => {
+          [this.a, this.b] = pairs[+el.dataset.pair];
+          this.tree = false;
+          $('#modal').close();
+          this.render();
+        }),
+    );
   }
   read(term, scroll) {
     $('#parallel').innerHTML =

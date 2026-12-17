@@ -816,3 +816,41 @@
     font-size: 14px;
   }
 }
+#robust {
+  color: var(--green);
+  font-size: 14px;
+}
+.audit > * {
+  display: grid;
+  width: 100%;
+  grid-template-columns: 1.45fr 1fr 1fr;
+  text-align: center;
+  align-items: center;
+  font: 14px/1.6 var(--sans);
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.audit > div {
+  color: var(--muted);
+  font-size: 13px;
+}
+.audit button:first-of-type,
+.audit button:hover {
+  background: #ecf1e9;
+}
+.audit span:first-child {
+  text-align: left;
+  padding-left: 6px;
+}
+.audit span:last-child b {
+  color: var(--copper);
+}
+.audit small {
+  display: block;
+  font-size: 12px;
+}
+@media (max-width: 480px) {
+  .audit > * {
+    font-size: 12px;
+  }
+}

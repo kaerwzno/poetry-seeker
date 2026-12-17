@@ -76,7 +76,7 @@ class Land {
    ${this.mode ? '<small>按小传节选 · 示意连线，不代表实际行旅路线</small>' : `<div class="controls">${select('dynasty', ['全部 36 人', '北宋样本', '南宋样本'], this.period, '时期筛选')}${select('equal', ['按篇统计', '作者等权'], this.equal, '地域口径')}</div>`}</div>
    <div class="layout"><section class="panel chart"><div class="bar"><h2>${icon('land')}${this.mode ? '东坡行迹 · 十一站' : words[this.term] + ' · 籍贯分布'}</h2>
    <small>${this.mode ? '点击序号沿途阅读' : '点径表示样本人数 · 颜色越深覆盖率越高'}</small></div>
-   ${this.map()}<div class="note">今地近似坐标　·　Natural Earth 现代水系　·　${this.mode ? '活动地节选' : '点击地图查找最近的词人籍贯'}</div></section>
+   ${this.map()}<div class="note">${this.mode ? '' : `${this.ids.length} 位词人 · ${format(this.rows.reduce((sum, r) => sum + r.total, 0))} 篇　·　`}今地近似坐标　·　Natural Earth 现代水系　·　${this.mode ? '活动地节选' : '点击地图查找最近的词人籍贯'}</div></section>
    ${this.mode ? this.itinerary() : this.details()}</div>
    ${this.mode ? '' : this.table()}</main>`;
     $$('[data-map]').forEach(

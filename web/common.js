@@ -52,11 +52,56 @@ function highlight(text, keys) {
   }
   return s;
 }
+// 两个词有包含关系时也要让读者看见独立的两处命中。优先展示同段证据。
+function evidenceLines(paragraphs, keys, full = false) {
+  const lines = paragraphs.map((text, i) => ({ text, i, marks: [] }));
+  if (keys.length === 2) {
+    const positions = keys.map((word, k) => {
+      const hits = [];
+      for (const { text, i } of lines)
+        for (let a = text.indexOf(word); a >= 0; a = text.indexOf(word, a + 1))
+          hits.push({ i, a, b: a + word.length, k });
+      return hits;
+    });
+    let pair;
+    search: for (const x of positions[0]) {
+      for (const y of positions[1]) {
+        if (x.i !== y.i) pair ??= [x, y];
+        else if (x.b <= y.a || y.b <= x.a) {
+          pair = [x, y];
+          break search;
+        }
+      }
+    }
+    for (const hit of pair || []) lines[hit.i].marks.push(hit);
+  }
+  return lines
+    .map(({ text, i, marks }) => {
+      let html = '';
+      if (keys.length === 1) {
+        if (!full && !text.includes(keys[0])) return '';
+        html = highlight(text, keys);
+      } else {
+        if (!full && !marks.length) return '';
+        let at = 0;
+        for (const { a, b, k } of marks.sort((x, y) => x.a - y.a)) {
+          html +=
+            escapeHTML(text.slice(at, a)) +
+            `<mark class="m${k + 1}">${escapeHTML(text.slice(a, b))}</mark>`;
+          at = b;
+        }
+        html += escapeHTML(text.slice(at));
+      }
+      return full ? `<div><small>${i + 1}</small>${html}</div>` : html;
+    })
+    .filter(Boolean)
+    .join(full ? '' : '<br>');
+}
 function readDoc(id, keys) {
   const w = db.docs[id];
   modal(`<div class="reading"><h2>${escapeHTML(w.title || w.rhythmic)}</h2>
- <p>${escapeHTML(w.author)} · ${w.id}</p>
- ${w.paragraphs.map((p, i) => `<div><small>${i + 1}</small>${highlight(p, keys)}</div>`).join('')}
+ <p>${escapeHTML(w.author)} · ${w.id}${keys.length === 2 ? ' · 标出一组独立共现' : ''}</p>
+ ${evidenceLines(w.paragraphs, keys, true)}
  <p>${(w.variants || []).map((v) => '同文另录　' + escapeHTML(v.author) + ' · ' + v.id).join('<br>')}</p></div>`);
 }
 // 分批渲染长证据列表，每篇只出现一次。
@@ -69,10 +114,7 @@ function excerpts(container, ids, keys) {
         .slice(page * 6, page * 6 + 6)
         .map((id) => {
           const w = db.docs[id];
-          return `<button data-doc="${id}" class="record"><span class="poemtitle">${escapeHTML(w.title || w.rhythmic)} <small>›</small></span><small>${escapeHTML(w.author)}　·　${w.id}</small><span class="excerpt">${w.paragraphs
-            .filter((p) => keys.some((k) => p.includes(k)))
-            .map((p) => highlight(p, keys))
-            .join('<br>')}</span></button>`;
+          return `<button data-doc="${id}" class="record"><span class="poemtitle">${escapeHTML(w.title || w.rhythmic)} <small>›</small></span><small>${escapeHTML(w.author)}　·　${w.id}</small><span class="excerpt">${evidenceLines(w.paragraphs, keys)}</span></button>`;
         })
         .join('') || empty('此条件下没有匹配的作品');
     if (max > 1)
