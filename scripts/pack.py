@@ -44,49 +44,10 @@ def standalone(name):
     return re.sub(r'<script src="([^"]+)"></script>', script, page)
 
 
-# Keep the secondary applications in their own global scope and leave the
-# current analysis mounted when switching back from a free-text search.
-VIEWER = """
-<style>
-body:has(#reader[open]) { overflow:hidden }
-#reader[open] { display:flex; flex-direction:column; width:100%; height:100%;
-  max-width:none; max-height:none; border:0; border-radius:0; padding:0; background:#faf9f2 }
-#reader iframe { width:100%; flex:1; border:0 }
-#reader button { color:#fff; padding:8px; background:#23594c }
-</style>
-<dialog id="reader">
-  <button type="button">← 返回当前研究</button>
-  <iframe title="诗语寻踪扩展阅读"></iframe>
-</dialog>
-<script>
-(() => {
-  const other = __SUBPAGES__;
-  const dialog = document.querySelector('#reader');
-  const frame = dialog.querySelector('iframe');
-  dialog.querySelector('button').onclick = () => dialog.close();
-  function connect(doc) {
-    doc.querySelectorAll('a[href$=".html"]').forEach(link => {
-      link.onclick = e => {
-        e.preventDefault();
-        const name = link.getAttribute('href');
-        if (name === 'index.html') return dialog.close();
-        if (!dialog.open) dialog.showModal();
-        frame.srcdoc = other[name];
-      };
-    });
-  }
-  frame.onload = () => connect(frame.contentDocument);
-  connect(document);
-})();
-</script>
-"""
-
-
 def pack(output):
     pages = {name: standalone(name) for name in ("collections.html", "huajian.html")}
-    viewer = VIEWER.replace(
-        "__SUBPAGES__", json.dumps(pages, ensure_ascii=False).replace("<", r"\u003c")
-    )
+    data = json.dumps(pages, ensure_ascii=False).replace("<", r"\u003c")
+    viewer = f"<script>globalThis.offlinePages = {data};</script>"
     files = [
         ROOT / "data/LICENSE",
         ROOT / "assets/OFL.txt",

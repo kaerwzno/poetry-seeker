@@ -140,6 +140,6 @@ with sync_playwright() as pw:
         p.set_viewport_size(dict(width=width, height=800))
         assert p.evaluate("document.documentElement.scrollWidth<=innerWidth"), width
     click("a.cross")
-    check(".summary", "17 次")
+    check("#proof", "74 ÷ 311")
     assert not errors, errors
     print("UI OK")

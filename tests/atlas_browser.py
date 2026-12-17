@@ -23,8 +23,7 @@ with sync_playwright() as pw:
         frame.locator("#submit").click()
         assert "苏轼" in frame.locator("#results").inner_text()
         frame.locator("a.cross").click()
-        frame.locator("#stats").wait_for()
-        frame.locator("a.logo").click()
+        p.locator("#reader").wait_for(state="hidden")
         assert not p.locator("#reader").is_visible()
     else:
         p.goto(os.getenv("POETRY_URL", "http://127.0.0.1:7391"))
@@ -33,6 +32,11 @@ with sync_playwright() as pw:
         assert text in p.inner_text(sel), p.inner_text(sel)
 
     check("#proof", "74 ÷ 311")
+    p.click('a[href="huajian.html"]')
+    frame = p.frame_locator("#reader iframe")
+    frame.locator("#stats").wait_for()
+    frame.locator("a.logo").click()
+    p.locator("#reader").wait_for(state="hidden")
     for terms in (["月", "明月"], ["明月", "月"]):
         marks = p.evaluate(
             """keys => {
@@ -60,6 +64,11 @@ with sync_playwright() as pw:
     check(".pair", "北宋")
     p.check("#omit")
     check(".pair", "苏轼")
+    p.click("a.cross")
+    frame.locator("#sc .record").first.wait_for()
+    frame.locator("a.cross").click()
+    p.locator("#reader").wait_for(state="hidden")
+    assert p.is_checked("#omit") and p.input_value("#period") == "1"
     p.select_option("#window", "1")
     p.select_option("#support", "4")
     p.fill("#query", "故乡")
