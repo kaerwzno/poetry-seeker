@@ -482,3 +482,84 @@
     font-size: 12px;
   }
 }
+.duoInsight {
+  font: 600 19px/1.7 var(--song);
+  text-align: center;
+  padding: 10px;
+  color: #235547;
+}
+.bars b,
+.region i b {
+  transform-origin: left;
+  animation: swell 0.75s both;
+}
+@keyframes swell {
+  from {
+    transform: scaleX(0.01);
+  }
+}
+.forestBar,
+.clusterKey {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  font-size: 14px;
+}
+.forestBar span {
+  color: #706045;
+}
+.forestBar button,
+.clusterKey button {
+  padding: 6px 10px;
+  color: #fff;
+  background: var(--group, #205849);
+  border-radius: 5px;
+}
+.grove {
+  overflow-x: auto;
+  margin-bottom: 8px;
+  background: radial-gradient(ellipse, #f3edd8, #fcfcf6 70%);
+}
+.grove .tree {
+  max-height: 620px;
+  display: block;
+}
+.grove .tree text {
+  font: 600 18px var(--song);
+  text-anchor: middle;
+}
+.tree [data-bond] {
+  cursor: pointer;
+}
+.liveBond {
+  stroke-dasharray: 1;
+  animation: drawInk 0.6s var(--delay) both;
+}
+.liveBond:hover {
+  stroke-width: 7;
+}
+#cutList {
+  padding: 18px;
+  background: #f4f2e7;
+  margin: 0 12px 12px;
+}
+#cutList p {
+  margin: 6px 0 10px;
+  line-height: 1.7;
+}
+#cutList button {
+  display: block;
+  padding: 6px 0;
+  color: #914427;
+}
+@media (max-width: 650px) {
+  .grove .tree {
+    min-width: 630px;
+  }
+  .duoInsight {
+    font-size: 16px;
+  }
+}
+.grove .tree .snip{font:bold 26px Georgia;stroke:#fff9ed;stroke-width:5px;paint-order:stroke;fill:#b3422c;pointer-events:none}

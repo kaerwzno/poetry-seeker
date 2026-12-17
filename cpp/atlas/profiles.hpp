@@ -105,7 +105,8 @@ class Portraits {
     }
 
     // Kruskal 最大生成树等价于对距离 1 - cos 求最小生成树。
-    std::vector<Connection> forest(int groups) const {
+    std::vector<Connection> forest(int groups, bool balance = false,
+                                   std::vector<Connection> *removed = nullptr) const {
         std::vector<Connection> edges, tree;
         for (int i = 0; i < size(); ++i)
             for (int j = 0; j < i; ++j)
@@ -114,10 +115,56 @@ class Portraits {
                          [](auto x, auto y) { return x.similarity > y.similarity; });
         UnionFind sets(size());
         for (auto e : edges) {
-            if (int(tree.size()) >= size() - groups)
+            if (int(tree.size()) >= size() - 1)
                 break;
             if (sets.join(e.a, e.b))
                 tree.push_back(e);
+        }
+        // 树中每对端点只有一条路径。移除一条边会分开 a*b 对端点。
+        // 逐轮重算各分支的子树大小，兼顾组规模模式下按 距离*a*b 切边。
+        if (removed)
+            removed->clear();
+        for (int k = 1; k < groups && !tree.empty(); ++k) {
+            int cut = int(tree.size()) - 1;
+            if (balance) {
+                using Arc = std::pair<int, int>;
+                std::vector<std::vector<Arc>> adj(size());
+                for (int i = 0; i < int(tree.size()); ++i) {
+                    auto e = tree[i];
+                    adj[e.a].emplace_back(e.b, i);
+                    adj[e.b].emplace_back(e.a, i);
+                }
+                double best = -1;
+                std::vector<int> parent(size(), -1), sub(size(), 1), incoming(size());
+                for (int r = 0; r < size(); ++r) {
+                    if (parent[r] >= 0)
+                        continue;
+                    std::vector<int> visit{r};
+                    parent[r] = r;
+                    for (int i = 0; i < int(visit.size()); ++i) {
+                        int v = visit[i];
+                        for (auto [u, id] : adj[v])
+                            if (parent[u] < 0) {
+                                parent[u] = v;
+                                incoming[u] = id;
+                                visit.push_back(u);
+                            }
+                    }
+                    for (int i = int(visit.size()) - 1; i > 0; --i) {
+                        int v = visit[i], id = incoming[v];
+                        sub[parent[v]] += sub[v];
+                        double score =
+                            (1 - tree[id].similarity) * sub[v] * (int(visit.size()) - sub[v]);
+                        if (score > best || (score == best && id > cut)) {
+                            best = score;
+                            cut = id;
+                        }
+                    }
+                }
+            }
+            if (removed)
+                removed->push_back(tree[cut]);
+            tree.erase(tree.begin() + cut);
         }
         return tree;
     }

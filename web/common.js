@@ -189,6 +189,7 @@ const guide = `<h3>一　先看分母</h3><p>六部选集含诗、词、曲。�
 function start() {
   const render = () => {
     pages.time.pause();
+    pages.lineage.stop();
     const key = Object.hasOwn(pages, location.hash.slice(1)) ? location.hash.slice(1) : 'time';
     const page = pages[key];
     document.title = '诗语寻踪 · ' + page.name;

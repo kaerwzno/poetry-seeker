@@ -82,15 +82,18 @@ API(authorDocs) void authorDocs(int a, int t) {
     const auto &list = profiles[a].docs[t];
     out.assign(list.begin(), list.end());
 }
-API(forest) void forest(int groups) {
+API(forest) void forest(int groups, int balance) {
     out.clear();
-    auto tree = profiles.forest(groups);
+    std::vector<Connection> cuts;
+    auto tree = profiles.forest(groups, balance, &cuts);
     UnionFind components(profiles.size());
     for (auto e : tree)
         components.join(e.a, e.b);
     for (int i = 0; i < profiles.size(); ++i)
         emit(components.find(i));
     for (auto e : tree)
+        emit(e.a, e.b, e.similarity);
+    for (auto e : cuts)
         emit(e.a, e.b, e.similarity);
 }
 

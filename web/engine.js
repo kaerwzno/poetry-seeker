@@ -119,12 +119,13 @@ class PortraitModel {
   evidence(author, term) {
     return this.atlas.call('authorDocs', author, term);
   }
-  forest(k) {
-    const raw = this.atlas.call('forest', k);
+  forest(k, balanced = false) {
+    const raw = this.atlas.call('forest', k, +balanced);
     const labels = raw.splice(0, this.sizes.length),
       edges = [];
     for (let i = 0; i < raw.length; i += 3) edges.push(raw.slice(i, i + 3));
-    return { labels, edges };
+    const cuts = edges.splice(this.sizes.length - k);
+    return { labels, edges, cuts };
   }
 }
 if (typeof module !== 'undefined') module.exports.PortraitModel = PortraitModel;

@@ -117,13 +117,33 @@ test('WASM 后缀倍增、LCP、KMP 与朴素匹配及 Trie 前缀提示', () =>
   );
   assert.deepEqual(research.call('history', 0, 0), [497, 132, 2419, 742, 2509, 822]);
 });
-test('六集顺序、分期和位置回指',()=>{
- const info=a.call('history',0,0,1);
- assert.deepEqual(info,[305,26,352,115,497,132,21022,6519,10891,1301,257,88]);
- [4,5,0,1,6,7].forEach((s,i)=>{
- const g=a.slots[0].prepare(s,2,false,false);
- assert.equal(g.total,info[2*i]);
- assert.equal(g.size(0),info[2*i+1]);
- for(const id of g.evidence(0))assert.ok(a.docs[id].paragraphs.some(p=>p.includes('月')));
- });
+test('六集顺序、分期和位置回指', () => {
+  const info = a.call('history', 0, 0, 1);
+  assert.deepEqual(info, [305, 26, 352, 115, 497, 132, 21022, 6519, 10891, 1301, 257, 88]);
+  [4, 5, 0, 1, 6, 7].forEach((s, i) => {
+    const g = a.slots[0].prepare(s, 2, false, false);
+    assert.equal(g.total, info[2 * i]);
+    assert.equal(g.size(0), info[2 * i + 1]);
+    for (const id of g.evidence(0)) assert.ok(a.docs[id].paragraphs.some((p) => p.includes('月')));
+  });
+});
+test('两种切边方式均保留原树边集合，切开的端点不再连通', () => {
+  profiles.prepare(true, 0);
+  const full = profiles.forest(1).edges;
+  for (const balanced of [true, false])
+    for (let k = 1; k <= 8; k++) {
+      const { labels, edges, cuts } = profiles.forest(k, balanced);
+      assert.equal(cuts.length, k - 1);
+      assert.equal(new Set(labels).size, k);
+      assert.ok(cuts.every(([x, y]) => labels[x] !== labels[y]));
+      assert.ok(edges.every(([x, y]) => labels[x] === labels[y]));
+      assert.deepEqual([...cuts, ...edges].sort(), [...full].sort());
+      if (k === 4)
+        assert.deepEqual(
+          Object.values(Object.groupBy(labels, (i) => i))
+            .map((a) => a.length)
+            .sort((a, b) => a - b),
+          balanced ? [1, 11, 12, 12] : [1, 1, 1, 33],
+        );
+    }
 });

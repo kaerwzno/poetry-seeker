@@ -33,11 +33,12 @@ class Lineage {
   b = 1;
   idf = 1;
   cap = 0;
-  groups = 1;
+  groups = 4;
+  balanced = 1;
   tree = false;
   guide = `<h3>文本和生平分开看</h3><p>选取有小传和籍贯线索的 36 位宋词作者，剔除同文异署篇。每人用 159 维词条覆盖率表示。词表重叠会重复反映部分信号。余弦相似度只度量这些用词特征，不能认定师承。</p>
  <h3>共用词与贡献</h3><p>可对每维乘 1 + ln((1 + 样本总篇数) / (1 + 命中篇数))，降低通用词的相对权重。单位化后每一维相乘即该词贡献，所有贡献之和为余弦值。条长为作者篇内覆盖率。可按源顺序等距抽取每人最多 50 篇，检验排名稳定性。</p>
- <h3>关系树</h3><p>按相似度从高到低处理作者对，用并查集避免环路，留下 35 条边。切成多组相当于删去最弱的若干边。颜色区分连通分量，圆周顺序按名单排列，无时间含义。引文摘自 chinese-poetry 的宋词作者小传。</p>`;
+ <h3>关系树</h3><p>按相似度从高到低处理作者对，用并查集避免环路，留下 35 条边。可仅切最弱边，也可按距离乘分支人数之积切边。颜色区分连通分量，圆周顺序按原树的深度优先遍历排列，无时间含义。引文摘自 chinese-poetry 的宋词作者小传。</p>`;
   render() {
     const { a, b } = this;
     model.prepare(this.idf, this.cap ? 50 : 0);
@@ -79,6 +80,7 @@ class Lineage {
      this.tree
        ? this.ring()
        : `<div class="duoHead"><button data-bio="${a}">${names[a]} · ${model.sizes[a]} 篇 ↗</button><button data-bio="${b}">${names[b]} · ${model.sizes[b]} 篇 ↗</button></div>
+   <div class="duoInsight">${rows.length ? `两人共同用词中，「${words[rows[0].t]}」贡献最大。<br>${names[b]} 在 ${names[a]} 的 35 位对照词人中排第 ${order.indexOf(b) + 1}。` : '当前样本没有共同词条'}</div>
    <div class="bars">${grid || empty('未发现共同词条')}</div>
    <div class="note">条长表示各自的作品覆盖率，末列为相似度贡献。点词条逐篇对读。</div>`
    }
@@ -101,6 +103,7 @@ class Lineage {
     $('#left').options[b].disabled = true;
     const bind = (id, field, inc = 0) =>
       ($('#' + id).onchange = (e) => {
+        this.stop();
         this[field] = +e.target.value + inc;
         this.render();
       });
@@ -108,8 +111,12 @@ class Lineage {
     bind('right', 'b');
     bind('idf', 'idf');
     bind('cap', 'cap');
+    if (this.tree) this.bindTree();
     if (this.tree) bind('groups', 'groups', 1);
-    $('#robust').onclick = () => this.stability();
+    $('#robust').onclick = () => {
+      this.stop();
+      this.stability();
+    };
     $('#swap').onclick = () => {
       this.a = b;
       this.b = a;
@@ -137,6 +144,7 @@ class Lineage {
           const [x, y] = relations[el.dataset.rel];
           this.a = names.indexOf(x);
           this.b = names.indexOf(y);
+          this.stop();
           this.tree = false;
           this.render();
         }),
@@ -176,6 +184,7 @@ class Lineage {
       (el) =>
         (el.onclick = () => {
           [this.a, this.b] = pairs[+el.dataset.pair];
+          this.stop();
           this.tree = false;
           $('#modal').close();
           this.render();
@@ -189,24 +198,113 @@ class Lineage {
     if (scroll) $('#parallel').scrollIntoView({ behavior: 'smooth' });
   }
   ring() {
-    const { labels, edges } = model.forest(this.groups);
-    const color = (i) => groupsPalette[[...new Set(labels)].indexOf(labels[i])];
-    const xy = (i, r = 1) => [
-      350 + 262 * r * Math.cos((i * Math.PI) / 18),
-      245 + 184 * r * Math.sin((i * Math.PI) / 18),
-    ];
-    return `<svg class="tree" viewBox="0 0 700 490">
-   <ellipse cx="350" cy="245" rx="262" ry="184" fill="none" stroke="#dadccf" stroke-dasharray="3 6"/>
-   ${edges.map(([a, b, s]) => `<path d="M${xy(a)} Q350 245 ${xy(b)}" stroke="${color(a)}" fill="none" opacity=".62" stroke-width="${2 * s}"><title>${names[a]} · ${names[b]}　${s.toFixed(4)}</title></path>`).join('')}
-   ${people
-     .map((p, i) => {
-       const [x, y] = xy(i),
-         [tx, ty] = xy(i, 1.14);
-       return `<g data-peer="${i}"><circle cx="${x}" cy="${y}" fill="${color(i)}" r="${i === this.a || i === this.b ? 9 : 5}"/><text x="${tx}" y="${ty + 5}" fill="${color(i)}">${p.name}</text></g>`;
-     })
-     .join(
-       '',
-     )}</svg><div class="note">Kruskal · ${edges.length} 条相似边　颜色区分分组，点击人名更换右侧词人。连线不代表师承。</div>`;
+    const { labels, edges, cuts } = model.forest(this.groups, this.balanced);
+    this.connections = [...edges, ...cuts];
+    // 在原树上固定深度优先顺序，逐次切边时人名保持原位。
+    const adj = names.map(() => []);
+    for (const [a, b] of this.connections) {
+      adj[a].push(b);
+      adj[b].push(a);
+    }
+    const order = [];
+    function walk(v, parent) {
+      order.push(v);
+      for (const u of adj[v].sort((x, y) => x - y)) if (u !== parent) walk(u, v);
+    }
+    walk(0, -1);
+    const groups = [...new Set(order.map((i) => labels[i]))];
+    this.memberSets = groups.map((id) => names.map((_, i) => i).filter((i) => labels[i] === id));
+    const group = (i) => groups.indexOf(labels[i]);
+    const color = (i) => groupsPalette[group(i)];
+    const angle = (i) => (order.indexOf(i) * 2 * Math.PI) / order.length;
+    const pos = (i, r = 1) => [450 + 336 * r * Math.cos(angle(i)), 332 + 253 * r * Math.sin(angle(i))];
+    const bonds = edges
+      .map(([a, b, s], i) => {
+        const [x, y] = pos(a),
+          [u, v] = pos(b);
+        return `<path class="liveBond" data-bond="${i}" d="M${x} ${y} Q${(x + u) * 0.3 + 180} ${(y + v) * 0.3 + 133} ${u} ${v}" stroke="${color(a)}" stroke-width="${2 + 2 * s}" fill="none" pathLength="1" style="--delay:${this.playing ? 0 : i * 18}ms"><title>${names[a]} · ${names[b]}　${s.toFixed(4)}</title></path>`;
+      })
+      .join('');
+    const breaks = cuts
+      .map(([a, b, s], i) => {
+        const [x, y] = pos(a),
+          [u, v] = pos(b);
+        return `<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="#ad3e26" stroke-width="2" opacity=".9" stroke-dasharray="4 4" data-bond="${i + edges.length}"><title>已切断　${names[a]} · ${names[b]}</title></line><text class="snip" x="${(x + u) / 2}" y="${(y + v) / 2 + 7}">×</text>`;
+      })
+      .join('');
+    const poets = order
+      .map((i) => {
+        const [x, y] = pos(i),
+          [tx, ty] = pos(i, 1.16);
+        return `<g data-peer="${i}"><title>第 ${group(i) + 1} 组 · ${names[i]}</title>
+      <circle cx="${x}" cy="${y}" r="15" fill="${color(i)}" fill-opacity=".13"/>
+      <circle cx="${x}" cy="${y}" fill="${color(i)}" r="${i === this.a || i === this.b ? 10 : 7}"/>
+      <text x="${tx}" y="${ty + 6}" fill="${color(i)}">${names[i]}</text></g>`;
+      })
+      .join('');
+    return `<div class="forestBar">${select('policy', ['只切最长边', '兼顾组规模'], +this.balanced, '切边规则')}<button id="replay">${this.playing ? '暂停演示' : '▷ 演示切边'}</button>
+    <span>630 对 → 35 条树边 → 切 ${cuts.length} 条 → ${this.groups} 组</span></div>
+    <div class="grove"><svg class="tree" viewBox="0 0 900 664">
+    <ellipse cx="450" cy="332" rx="336" ry="253" fill="none" stroke="#c4b891" stroke-dasharray="3 7"/>
+    ${breaks}${bonds}${poets}</svg></div>
+    <div class="clusterKey">${groups.map((id, k) => `<button data-cluster="${k}" style="--group:${groupsPalette[k]}">${k + 1} 组 · ${labels.filter((x) => x === id).length}人</button>`).join('')}</div>
+    <div class="note">点击组名看成员，点实线看保留边，虚线是已切开的边。点击人名可更换对读词人。</div>
+    <div id="cutList"><b>最小生成树 · Kruskal</b><p>按 1 − 余弦相似度从小到大连边，用并查集跳过会成环的边。${this.balanced ? '每次切掉「距离 × 切开后两边人数之积」最大的边，优先分开较大分支。' : '每次切掉距离最大的边，可能分出许多单人组。'}颜色表示连通分量，不能据此认定流派。</p>
+    ${cuts.map(([a, b, s], i) => `<button data-bond="${i + edges.length}">第 ${i + 1} 刀　${names[a]} · ${names[b]}　距离 ${(1 - s).toFixed(4)} ↗</button>`).join('')}</div>`;
+  }
+  stop() {
+    clearTimeout(this.timer);
+    this.playing = false;
+    if ($('#replay')) $('#replay').textContent = '▷ 演示切边';
+  }
+  bindTree() {
+    $('#policy').onchange = (e) => {
+      this.stop();
+      this.balanced = +e.target.value;
+      this.render();
+    };
+    $('#replay').onclick = () => {
+      if (this.playing) {
+        this.stop();
+        this.render();
+        return;
+      }
+      this.limit = Math.max(2, this.groups);
+      this.groups = 1;
+      this.playing = true;
+      this.render();
+    };
+    if (this.playing) {
+      clearTimeout(this.timer);
+      if (this.groups >= this.limit) this.stop();
+      else
+        this.timer = setTimeout(() => {
+          this.groups++;
+          if (this.groups >= this.limit) this.stop();
+          this.render();
+        }, 1350);
+    }
+    $$('[data-bond]').forEach(
+      (n) =>
+        (n.onclick = () => {
+          this.stop();
+          [this.a, this.b] = this.connections[+n.dataset.bond];
+          this.tree = false;
+          this.render();
+          $('.chart').scrollIntoView({ block: 'nearest' });
+        }),
+    );
+    $$('[data-cluster]').forEach(
+      (btn) =>
+        (btn.onclick = () => {
+          this.stop();
+          const members = this.memberSets[+btn.dataset.cluster];
+          modal(
+            `<div class="guide"><h2>第 ${+btn.dataset.cluster + 1} 组 · ${members.length} 人</h2><p>点击词人，阅读小传。样本数为当前抽样设置下的署名作品。</p><div class="relations">${members.map((i) => `<button data-member="${i}">${names[i]} · ${model.sizes[i]} 篇</button>`).join('')}</div></div>`,
+          );
+          $$('[data-member]').forEach((b) => (b.onclick = () => authorInfo(+b.dataset.member)));
+        }),
+    );
   }
 }
 pages.lineage = new Lineage();

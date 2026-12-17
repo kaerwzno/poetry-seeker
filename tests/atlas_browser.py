@@ -108,6 +108,14 @@ with sync_playwright() as pw:
     check("dialog", "辛弃疾")
     p.keyboard.press("Escape")
     p.click("#tree")
+    check(".clusterKey", "11人")
+    p.select_option("#policy", "0")
+    check(".clusterKey", "33人")
+    p.select_option("#policy", "1")
+    p.click("#replay")
+    assert p.locator(".tree path").count() == 35
+    p.wait_for_selector(".tree line")
+    p.click("#replay")
     p.select_option("#groups", "3")
     assert p.locator(".tree path").count() == 32
     p.select_option("#cap", "1")
