@@ -83,3 +83,37 @@ class GraphView {
   }
 }
 if (typeof module !== 'undefined') module.exports = Atlas;
+
+class PortraitModel {
+  constructor(atlas) {
+    this.atlas = atlas;
+  }
+  prepare(idf, limit) {
+    const key = Number(idf) + '/' + limit;
+    if (this.key === key) return;
+    this.atlas.send(this.atlas.people.map((p) => this.atlas.authors.indexOf(p.name)));
+    this.sizes = this.atlas.call('portraits', +idf, limit);
+    this.key = key;
+  }
+  compare(a, b) {
+    const scores = this.atlas.call('compareAuthors', a, b);
+    const similarity = scores.splice(0, this.sizes.length);
+    const rows = [];
+    for (let i = 0; i < scores.length; i += 4) {
+      const [t, x, y, share] = scores.slice(i, i + 4);
+      rows.push({ t, x, y, share });
+    }
+    return { similarity, rows };
+  }
+  evidence(author, term) {
+    return this.atlas.call('authorDocs', author, term);
+  }
+  forest(k) {
+    const raw = this.atlas.call('forest', k);
+    const labels = raw.splice(0, this.sizes.length),
+      edges = [];
+    for (let i = 0; i < raw.length; i += 3) edges.push(raw.slice(i, i + 3));
+    return { labels, edges };
+  }
+}
+if (typeof module !== 'undefined') module.exports.PortraitModel = PortraitModel;

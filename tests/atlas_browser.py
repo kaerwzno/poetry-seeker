@@ -33,5 +33,19 @@ with sync_playwright() as pw:
     with p.expect_download() as dl:
         p.click("#save")
     assert "故乡" in dl.value.path().read_text()
+    p.click('a[href="#lineage"]')
+    check(".similarity", "0.9266")
+    p.click('[data-rel="5"]')
+    check(".citation", "词效稼轩")
+    p.locator(".balance").first.click()
+    p.locator("#text0 .record").first.click()
+    check("dialog", "辛弃疾")
+    p.keyboard.press("Escape")
+    p.click("#tree")
+    p.select_option("#groups", "3")
+    assert p.locator(".tree path").count() == 32
+    p.select_option("#cap", "1")
+    p.click("#contrast")
+    check(".duoHead", "50 篇")
     assert not errors, errors
     print("Atlas UI OK")

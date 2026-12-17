@@ -403,3 +403,191 @@
     gap: 4px;
   }
 }
+.duet,
+.duoHead,
+.balance,
+.near button,
+.relations {
+  display: flex;
+  align-items: center;
+}
+.duet {
+  gap: 14px;
+  height: 50px;
+}
+.duet select,
+.duet button {
+  font: 600 18px var(--song);
+  padding: 10px;
+  background: #fffef8de;
+  border-radius: 7px;
+}
+.duet button {
+  font: 24px var(--sans);
+  padding: 0 8px;
+}
+.duoHead {
+  justify-content: space-between;
+  margin: 0 17px 8px;
+  padding: 16px;
+  background: linear-gradient(105deg, #e7f0e8 49%, #f7ecdf 49.5%);
+  font: 600 18px var(--song);
+}
+.duoHead button + button,
+.balance span:nth-last-child(2) {
+  color: var(--copper);
+}
+.similarity b {
+  font: 25px Georgia;
+  color: var(--green);
+}
+.bars {
+  padding: 0 18px;
+}
+.balance {
+  width: 100%;
+  gap: 14px;
+  justify-content: space-between;
+  min-height: 47px;
+  padding: 0 6px;
+}
+.balance:hover,
+.near button:hover {
+  background: #f4f3e9;
+}
+.balance i {
+  flex: 1;
+  height: 10px;
+  background: #edf0e9;
+  border-radius: 2px;
+}
+.balance b {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #41806d;
+  float: right;
+}
+.balance i + strong + i b {
+  float: left;
+  background: #be794f;
+}
+.balance strong {
+  width: 65px;
+  font: 600 18px var(--song);
+}
+.balance span,
+.balance small {
+  font: 16px Georgia;
+  width: 58px;
+  color: var(--green);
+}
+.balance small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.citation {
+  margin: 12px 18px 20px;
+  padding: 16px;
+  border-left: 3px solid #b8915d;
+  font: 16px/1.9 var(--song);
+  background: #f7f4eb;
+}
+.citation b {
+  display: block;
+  color: #936536;
+  font: 14px var(--sans);
+  margin-bottom: 6px;
+}
+.near,
+.relations {
+  padding: 0 20px;
+}
+.near button {
+  width: 100%;
+  height: 40px;
+  gap: 17px;
+  border-bottom: 1px dotted var(--line);
+}
+.near button span {
+  margin-left: auto;
+  font: 16px Georgia;
+}
+.near strong {
+  font: 600 16px var(--song);
+}
+.relations {
+  flex-wrap: wrap;
+  gap: 9px;
+  padding-bottom: 22px;
+}
+.relations button {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 8px;
+  font-size: 13px;
+}
+.relations small {
+  color: var(--copper);
+  margin-right: 5px;
+}
+#parallel {
+  margin-top: 18px;
+}
+#parallel .panel {
+  height: 480px;
+}
+.tree {
+  width: 100%;
+  max-height: 530px;
+}
+.tree text {
+  font: 600 16px var(--song);
+  text-anchor: middle;
+}
+.tree g {
+  cursor: pointer;
+}
+.tree g:hover text {
+  fill: var(--red);
+}
+@media (max-width: 640px) {
+  .duet {
+    gap: 4px;
+  }
+  .duet select {
+    font-size: 14px;
+    max-width: 43%;
+  }
+  .balance {
+    gap: 3px;
+    padding: 0;
+  }
+  .bars {
+    padding: 0 4px;
+  }
+  .balance strong {
+    width: 45px;
+    font-size: 14px;
+  }
+  .balance span,
+  .balance small {
+    font-size: 12px;
+    width: 43px;
+  }
+  .duoHead {
+    font-size: 14px;
+    margin: 0;
+    padding: 9px;
+  }
+  .citation {
+    margin: 10px;
+    font-size: 14px;
+  }
+  .tree {
+    min-width: 510px;
+  }
+  .chart:has(.tree) {
+    overflow: auto;
+  }
+}

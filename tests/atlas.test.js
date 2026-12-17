@@ -40,3 +40,28 @@ test('去首位具名作者、最短路与孤立点', () => {
   assert.deepEqual(g.route(0, 100, true).nodes, []);
   assert.equal(g.edges, 0);
 });
+
+require('../data/people');
+const research = new Atlas(people);
+const profiles = new Atlas.PortraitModel(research);
+test('Kruskal 森林、署名排除、余弦分解、等距抽样',()=>{
+ profiles.prepare(true,0);
+ assert.equal(profiles.sizes[0],358);
+ assert.equal(profiles.sizes[1],628);
+ const {rows,similarity}=profiles.compare(0,1);
+ assert.ok(Math.abs(similarity[0]-1)<1e-10);
+ assert.ok(Math.abs(rows.reduce((s,r)=>s+r.share,0)-similarity[1])<1e-10);
+ for(const row of rows){
+  const ids=profiles.evidence(0,row.t);
+  assert.equal(ids.length,row.x);
+  for(const id of ids)assert.equal(research.docs[id].author,'苏轼');
+ }
+ for(const k of [1,4,8]){
+   const {labels,edges}=profiles.forest(k);
+   assert.equal(new Set(labels).size,k);
+   assert.equal(edges.length,people.length-k);
+   assert.ok(edges.every(([x,y,v],i)=>labels[x]===labels[y]&&(!i||v<=edges[i-1][2])));
+ }
+ profiles.prepare(false,50);
+ assert.equal(profiles.sizes[0],50);assert.equal(profiles.sizes[6],9);
+});
