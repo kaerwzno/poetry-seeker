@@ -10,6 +10,14 @@
 
 [研究动机与验证方法](docs/00-motivation.md) · [阶段进度](docs/04-progress.md)
 
+## 跨集检索 · S1
+
+[下载项目 ZIP](https://github.com/kaerwzno/poetry-seeker/archive/refs/heads/main.zip)，解压后打开 `collections.html`，也可以从首页右上角进入。试着查“残月”，比较绝对篇数和覆盖率的排序，再点击原文核对。两组分别保留《花间集》497 篇和《全宋词》21,022 篇。
+
+[C++17 倒排索引](cpp/inverted.hpp) 离线生成 159 个词条的全部位置，词表外的检索由浏览器逐段匹配。[语料来源、去重规则、性能实测与验收步骤](docs/04-progress.md)。
+
+![在两部选集中查找月的实际界面](docs/s1-collections.png)
+
 ## 从《花间集》出发
 
 **“相思”和“春水”在同一首词里出现过吗？如果没有，哪一个词能把它们连起来？**
@@ -50,10 +58,11 @@ python -m http.server 7391 --bind 127.0.0.1
 
 ## 检验
 
-应用本身没有构建步骤。以下命令用于复现与开发，建议 Node.js 22+ 和 Python 3.10+。
+仓库自带可离线运行的数据。复现与开发建议使用 Node.js 22+、Python 3.10+ 和支持 C++17 的 g++。跨集索引命令默认重建，添加 `--check` 仅校验已提交产物。
 
 ```sh
 python scripts/import.py
+python scripts/build_index.py --check --bench
 node --test
 node scripts/experiment.js 相思 春水
 ```

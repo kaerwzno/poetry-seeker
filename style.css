@@ -1022,3 +1022,45 @@ hr {
     opacity: 0.24;
   }
 }
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+.cross {
+  color: var(--green);
+  text-decoration: none;
+  border: 1px solid #bbcdc0;
+  border-radius: 6px;
+  padding: 6px 12px;
+  white-space: nowrap;
+}
+.cross:hover {
+  background: #e9f0e7;
+}
+@media (min-width: 901px) and (max-width: 1190px) {
+  nav {
+    margin: 0;
+    gap: 16px;
+  }
+  .tools {
+    gap: 10px;
+  }
+}
+@media (max-width: 480px) {
+  .tools {
+    gap: 10px;
+  }
+  .cross {
+    padding: 4px 6px;
+    font-size: 13px;
+  }
+  .tools #help .icon {
+    display: none;
+  }
+  .logo {
+    letter-spacing: 0;
+    gap: 5px;
+    font-size: 24px;
+  }
+}

@@ -1,0 +1,2 @@
+generated/*.js text eol=lf linguist-generated=true
+data/song/*.gz binary

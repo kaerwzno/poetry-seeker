@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>跨集检索 · 诗语寻踪</title>
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="collections.css" />
+    <link rel="icon" href="assets/seal.svg" />
+  </head>
+  <body>
+    <header>
+      <div class="wrap top">
+        <a class="logo" href="index.html"><img src="assets/seal.svg" alt="" />诗语寻踪</a>
+        <div class="tools">
+          <a href="index.html" class="cross">返回图谱</a><button id="info">语料说明</button>
+        </div>
+      </div>
+    </header>
+    <section class="hero">
+      <div class="wrap">
+        <div class="headline">
+          <h1>跨集检索</h1>
+          <span class="stamp">对读</span>
+        </div>
+        <form id="search">
+          <svg class="icon" aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M10.5 3a7.5 7.5 0 1 0 .01 0M16 16l5 5" />
+          </svg>
+          <input
+            id="query"
+            aria-label="检索连续汉字"
+            placeholder="输入连续汉字"
+            required
+            autocomplete="off"
+            list="terms"
+            maxlength="50"
+            value="月"
+          />
+          <datalist id="terms"></datalist>
+          <button id="submit">检索</button>
+        </form>
+      </div>
+    </section>
+    <main class="wrap">
+      <section class="panel examples">
+        <div id="choices"></div>
+        <small id="mode" aria-live="polite">正在读取两部选集…</small>
+      </section>
+      <div class="jump"><a href="#hj">花间集 ↓</a><a href="#sc">全宋词 ↓</a></div>
+      <div class="columns" id="results"></div>
+    </main>
+    <footer class="wrap">
+      按原字匹配，含月份、岁月等用法。选集差异不等同于年代变化。<span>语料源自 chinese-poetry</span>
+    </footer>
+    <dialog id="detail"></dialog>
+    <script src="generated/works.js"></script>
+    <script src="generated/postings.js"></script>
+    <script src="collections.js"></script>
+  </body>
+</html>
